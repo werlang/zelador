@@ -209,7 +209,7 @@ try {
 $base = @{
     PATH='C:\Windows;C:\Windows\System32\WindowsPowerShell\v1.0'
     WAMP_WWW='X:\ambient'; SOURCE_FOLDER='ambient'; DB_FILE='stale.sql'; CFG_CLEANUP='0'; WAMP_AUTOSTART='0'
-    USER_PROFILE_ROOT='C:\Users\x'; DOC_PATH='D:\x'; DOCS_PATH='D:\x'; ALUNO_PROFILE='C:\Users\aluno'; EXTENSION_LIST='x.txt'
+    USER_PROFILE_ROOT='C:\Users\x'; DOC_PATH='D:\x'; DOCS_PATH='D:\x'; ALUNO_PROFILE='C:\Users\aluno'; EXTENSION_LIST='x.txt'; CLEANUP_FOLDER_LIST='y.txt'
     MYSQL_PASS='keep'
 }
 $values = Get-SessionDefaults
@@ -227,7 +227,7 @@ Assert-Equal $env['CFG_COPY_PROJECT'] '0' 'confirmed copy false preseeded'
 Assert-Equal $env['WAMP_WWW'] 'E:\www' 'confirmed WAMP path canonicalized'
 Assert-Equal $env['SOURCE_FOLDER'] 'prova' 'confirmed source folder canonicalized'
 Assert-Equal $env['DB_FILE'] 'banco.sql' 'confirmed DB file canonicalized'
-Assert-True (-not $env.ContainsKey('USER_PROFILE_ROOT') -and -not $env.ContainsKey('DOC_PATH') -and -not $env.ContainsKey('ALUNO_PROFILE')) 'cleanup ambient paths stripped'
+Assert-True (-not $env.ContainsKey('USER_PROFILE_ROOT') -and -not $env.ContainsKey('DOC_PATH') -and -not $env.ContainsKey('ALUNO_PROFILE') -and -not $env.ContainsKey('CLEANUP_FOLDER_LIST')) 'cleanup ambient paths stripped'
 Assert-Equal $env['NoDefaultCurrentDirectoryInExePath'] '1' 'current-directory executable lookup disabled'
 Assert-True ($env['PATH'].StartsWith('C:\Windows\System32\WindowsPowerShell\v1.0;')) 'trusted PowerShell dir prepended'
 Assert-Equal (@($env['PATH'] -split ';' | Where-Object { $_ -ieq 'C:\Windows\System32\WindowsPowerShell\v1.0' }).Count) 1 'trusted PowerShell dir deduplicated'

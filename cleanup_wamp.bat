@@ -2,6 +2,7 @@
 setlocal
 
 if not defined EXTENSION_LIST set "EXTENSION_LIST=%~dp0extensions.txt"
+if not defined CLEANUP_FOLDER_LIST set "CLEANUP_FOLDER_LIST=%~dp0cleanup-folders.txt"
 
 if /I "%~1"=="__SYNC_EXT__" goto :sync_extensions
 
@@ -23,32 +24,20 @@ echo Starting cleanup process...
 echo.
 
 REM ========================================
-REM Step 1: Clean Current User Folders
+REM Step 1: Clean the folders listed in cleanup-folders.txt
 REM ========================================
-echo [1/7] Cleaning current user folders...
+echo [1/7] Cleaning the folders listed in cleanup-folders.txt...
 
-REM Clean all common user folder variations (handles both EN and PT-BR)
-echo - Cleaning Downloads...
-if exist "%USER_PROFILE_ROOT%\Downloads" rd /s /q "%USER_PROFILE_ROOT%\Downloads" 2>nul & md "%USER_PROFILE_ROOT%\Downloads" 2>nul
+REM One folder per line; lines starting with # are comments. Variables such as
+REM %USER_PROFILE_ROOT% are expanded. Each existing folder is emptied (deleted and recreated).
+if not exist "%CLEANUP_FOLDER_LIST%" (
+    echo WARNING: Folder list not found at %CLEANUP_FOLDER_LIST%. Skipping this step.
+    goto :after_listed_folders
+)
+for /f "usebackq eol=# tokens=* delims=" %%L in ("%CLEANUP_FOLDER_LIST%") do call :clean_listed_folder "%%L"
+echo Listed folders cleaned successfully.
 
-echo - Cleaning Documents/Documentos...
-if exist "%USER_PROFILE_ROOT%\Documents" rd /s /q "%USER_PROFILE_ROOT%\Documents" 2>nul & md "%USER_PROFILE_ROOT%\Documents" 2>nul
-if exist "%USER_PROFILE_ROOT%\Documentos" rd /s /q "%USER_PROFILE_ROOT%\Documentos" 2>nul & md "%USER_PROFILE_ROOT%\Documentos" 2>nul
-
-echo - Cleaning Pictures/Imagens...
-if exist "%USER_PROFILE_ROOT%\Pictures" rd /s /q "%USER_PROFILE_ROOT%\Pictures" 2>nul & md "%USER_PROFILE_ROOT%\Pictures" 2>nul
-if exist "%USER_PROFILE_ROOT%\Imagens" rd /s /q "%USER_PROFILE_ROOT%\Imagens" 2>nul & md "%USER_PROFILE_ROOT%\Imagens" 2>nul
-
-echo - Cleaning Videos...
-if exist "%USER_PROFILE_ROOT%\Videos" rd /s /q "%USER_PROFILE_ROOT%\Videos" 2>nul & md "%USER_PROFILE_ROOT%\Videos" 2>nul
-
-echo - Cleaning Music...
-if exist "%USER_PROFILE_ROOT%\Music" rd /s /q "%USER_PROFILE_ROOT%\Music" 2>nul & md "%USER_PROFILE_ROOT%\Music" 2>nul
-
-echo - Cleaning Desktop...
-if exist "%USER_PROFILE_ROOT%\Desktop" rd /s /q "%USER_PROFILE_ROOT%\Desktop" 2>nul & md "%USER_PROFILE_ROOT%\Desktop" 2>nul
-
-echo Current user folders cleaned successfully.
+:after_listed_folders
 echo.
 
 REM ========================================
@@ -201,6 +190,24 @@ exit /b 0
 :sync_extensions
 powershell -NoProfile -ExecutionPolicy Bypass -Command "& { $ErrorActionPreference = 'Stop'; $extensionList = '%EXTENSION_LIST%'; if (-not (Test-Path -LiteralPath $extensionList)) { Write-Host ('WARNING: Extension list not found at ' + $extensionList + '. Skipping extension sync.'); exit 0 }; if (-not (Get-Command code -ErrorAction SilentlyContinue)) { Write-Host 'WARNING: VS Code CLI (code) not found. Skipping extension sync.'; exit 0 }; $desired = Get-Content -LiteralPath $extensionList | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') } | Sort-Object -Unique; $current = @(code --list-extensions); if ($LASTEXITCODE -ne 0) { Write-Host 'WARNING: Could not list installed extensions. Skipping extension sync.'; exit 0 }; $current = $current | ForEach-Object { $_.Trim() } | Where-Object { $_ } | Sort-Object -Unique; foreach ($ext in $current) { if ($desired -notcontains $ext) { Write-Host ('Uninstalling extension: ' + $ext); code --uninstall-extension $ext --force; if ($LASTEXITCODE -ne 0) { Write-Host ('WARNING: Failed to uninstall ' + $ext + '. Continuing...') } else { Write-Host ('Removed extension: ' + $ext) } } else { Write-Host ('Keeping required extension: ' + $ext) } }; foreach ($ext in $desired) { if ($current -notcontains $ext) { Write-Host ('Installing extension: ' + $ext); code --install-extension $ext; if ($LASTEXITCODE -ne 0) { Write-Host ('WARNING: Failed to install ' + $ext + '. Continuing...') } else { Write-Host ('Installed extension: ' + $ext) } } else { Write-Host ('Extension already installed: ' + $ext) } }; exit 0 }"
 exit /b %ERRORLEVEL%
+
+REM ========================================
+REM Empty one folder from cleanup-folders.txt
+REM The path is expanded by call; empty paths and drive roots are refused as a safety net
+REM Usage: call :clean_listed_folder "%USER_PROFILE_ROOT%\Downloads"
+REM ========================================
+:clean_listed_folder
+set "LISTED_FOLDER=%~1"
+if not defined LISTED_FOLDER exit /b 0
+if "%LISTED_FOLDER:~3%"=="" (
+    echo - Refusing to clean a drive root or a very short path: %LISTED_FOLDER%
+    exit /b 0
+)
+if not exist "%LISTED_FOLDER%" exit /b 0
+echo - Cleaning %LISTED_FOLDER%...
+rd /s /q "%LISTED_FOLDER%" 2>nul
+md "%LISTED_FOLDER%" 2>nul
+exit /b 0
 
 REM ========================================
 REM Drop the database of one www project via import_database.bat cleanup
