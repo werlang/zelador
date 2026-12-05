@@ -485,10 +485,11 @@ function Get-SessionImpact {
   $noCopyAndCleanup = ($Mode -eq 'finish' -and -not $copyBack -and $cleanup)
   if ($Mode -eq 'setup') {
     if ($cleanup) {
-      $items.Add([pscustomobject]@{ Severity='warning'; Text="A limpeza apaga TODOS os projetos em $wamp (inclusive os não copiados), bancos, Documentos, Área de Trabalho, Downloads, Imagens, Vídeos e Músicas do usuário atual, perfil ALUNO, áreas públicas, extensões e lixeira." })
+      $items.Add([pscustomobject]@{ Severity='warning'; Text="A limpeza apaga TODOS os projetos em $wamp (inclusive os não copiados), seus bancos, as pastas listadas em cleanup-folders.txt, o perfil ALUNO, as áreas públicas e a lixeira." })
     } else { $items.Add([pscustomobject]@{ Severity='info'; Text='A limpeza do computador não será executada.' }) }
     $items.Add([pscustomobject]@{ Severity='info'; Text=$(if ($Values['startWamp'] -eq $true) { 'O WAMP será iniciado e o console aguarda o MySQL.' } else { 'O WAMP não será iniciado; o MySQL precisa estar ligado para importar ou remover bancos.' }) })
     $items.Add([pscustomobject]@{ Severity='info'; Text=$(if ($Values['importDb'] -eq $true) { if ($dbFile) { "O banco '$dbFile' será importado." } else { 'O único .sql encontrado será importado.' } } else { 'Nenhum banco será importado.' }) })
+    $items.Add([pscustomobject]@{ Severity=$(if ($Values['syncExtensions'] -eq $true) { 'warning' } else { 'info' }); Text=$(if ($Values['syncExtensions'] -eq $true) { 'As extensões do VS Code serão sincronizadas com extensions.txt: as que não estão na lista serão desinstaladas e as que faltam serão instaladas.' } else { 'As extensões do VS Code não serão alteradas.' }) })
     if ($copy) { $items.Add([pscustomobject]@{ Severity='info'; Text="Apenas a pasta da prova escolhida será copiada para $wamp." }) }
     else { $items.Add([pscustomobject]@{ Severity='info'; Text='A prova não será copiada para o WAMP.' }) }
     if ($Values['openInVscode'] -eq $true) {
@@ -497,11 +498,14 @@ function Get-SessionImpact {
     $needsSource = $Values['removeMacosJunk'] -eq $true -or $Values['importDb'] -eq $true -or $copy
     if ($needsSource -and -not $source) { $items.Add([pscustomobject]@{ Severity='warning'; Text='O console pedirá o nome da pasta da prova.' }) }
     if ($Values['removeMacosJunk'] -eq $true) {
-      $items.Add([pscustomobject]@{ Severity='info'; Text='Os metadados do macOS serão removidos da pasta da prova, mesmo que a limpeza do computador esteja desligada.' })
+      $items.Add([pscustomobject]@{ Severity='info'; Text='Os metadados do macOS (.DS_Store, arquivos ._*, .Spotlight-V100, .Trashes e similares) serão removidos da pasta da prova, mesmo que a limpeza do computador esteja desligada.' })
     }
-    if ($Values['monitorLocalLlm'] -ne $true -and $Values['monitorExternalDrive'] -ne $true) {
+    if ($Values['monitorProcesses'] -ne $true -and $Values['monitorExternalDrive'] -ne $true) {
       $items.Add([pscustomobject]@{ Severity='info'; Text='O monitor não será iniciado.' })
-    } else { $items.Add([pscustomobject]@{ Severity='info'; Text='O monitor registrará LLMs e/ou dispositivos externos.' }) }
+    } else {
+      if ($Values['monitorProcesses'] -eq $true) { $items.Add([pscustomobject]@{ Severity='info'; Text='O monitor registrará quando os processos de monitored-processes.txt abrirem e fecharem.' }) }
+      if ($Values['monitorExternalDrive'] -eq $true) { $items.Add([pscustomobject]@{ Severity='info'; Text='O monitor registrará pendrives, HDs e outros dispositivos conectados durante a sessão; o pendrive da prova é ignorado.' }) }
+    }
   } else {
     if ($copyBack) {
       $items.Add([pscustomobject]@{ Severity='info'; Text=$(if ($destination) { "Apenas um projeto do WAMP será copiado para '$destination' no pendrive." } else { 'Apenas um projeto do WAMP será copiado para uma pasta de resultados escolhida no console.' }) })
@@ -510,9 +514,12 @@ function Get-SessionImpact {
     } else { $items.Add([pscustomobject]@{ Severity='warning'; Text='O projeto do WAMP não será copiado de volta para o pendrive.' }) }
     if ($noCopyAndCleanup) { $items.Add([pscustomobject]@{ Severity='danger'; Text='O projeto será apagado do www sem cópia. Esta ação não pode ser desfeita.' }) }
     if ($cleanup) {
-      $items.Add([pscustomobject]@{ Severity='warning'; Text="A limpeza apaga TODOS os projetos em $wamp (inclusive os não copiados), bancos, Documentos, Área de Trabalho, Downloads, Imagens, Vídeos e Músicas do usuário atual, perfil ALUNO, áreas públicas, extensões e lixeira." })
+      $items.Add([pscustomobject]@{ Severity='warning'; Text="A limpeza apaga TODOS os projetos em $wamp (inclusive os não copiados), seus bancos, as pastas listadas em cleanup-folders.txt, o perfil ALUNO, as áreas públicas e a lixeira." })
     } else { $items.Add([pscustomobject]@{ Severity='info'; Text='A limpeza do computador não será executada.' }) }
-    if ($Values['monitorLocalLlm'] -ne $true -and $Values['monitorExternalDrive'] -ne $true) {
+    if ($Values['syncExtensions'] -eq $true) {
+      $items.Add([pscustomobject]@{ Severity='warning'; Text='As extensões do VS Code serão sincronizadas com extensions.txt: as que não estão na lista serão desinstaladas.' })
+    }
+    if ($Values['monitorProcesses'] -ne $true -and $Values['monitorExternalDrive'] -ne $true) {
       $items.Add([pscustomobject]@{ Severity='info'; Text='Monitoramento desativado: o encerramento do monitor será ignorado.' })
     } elseif ($copyBack) {
       $items.Add([pscustomobject]@{ Severity='info'; Text='Se houver monitor ativo e a exportação for concluída, o log será gravado dentro da cópia do projeto no pendrive.' })

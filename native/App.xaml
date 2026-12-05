@@ -142,22 +142,139 @@
    </Setter>
   </Style>
 
-  <Style x:Key="FieldBox" TargetType="TextBox">
-   <Setter Property="Height" Value="34"/>
-   <Setter Property="Padding" Value="8,5"/>
-   <Setter Property="Background" Value="{DynamicResource Paper}"/>
-   <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
-   <Setter Property="BorderBrush" Value="{DynamicResource LineStrong}"/>
-   <Setter Property="BorderThickness" Value="1"/>
-   <Setter Property="VerticalContentAlignment" Value="Center"/>
-   <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-   <Style.Triggers>
-    <Trigger Property="IsKeyboardFocused" Value="True">
-     <Setter Property="BorderBrush" Value="{DynamicResource Green}"/>
-     <Setter Property="BorderThickness" Value="2"/>
-    </Trigger>
-   </Style.Triggers>
-  </Style>
+   <Style x:Key="FieldBox" TargetType="TextBox">
+    <Setter Property="Height" Value="34"/>
+    <Setter Property="Padding" Value="8,5"/>
+    <Setter Property="Background" Value="{DynamicResource Paper}"/>
+    <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource LineStrong}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    <Setter Property="Template">
+     <Setter.Value>
+      <ControlTemplate TargetType="TextBox">
+       <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+           BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5">
+        <Grid>
+         <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
+         <TextBlock x:Name="Placeholder" Text="{TemplateBinding Tag}" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"
+              Foreground="{DynamicResource Muted}" Opacity="0.75" IsHitTestVisible="False" Visibility="Collapsed" TextTrimming="CharacterEllipsis"/>
+        </Grid>
+       </Border>
+       <ControlTemplate.Triggers>
+        <Trigger Property="Text" Value="">
+         <Setter TargetName="Placeholder" Property="Visibility" Value="Visible"/>
+        </Trigger>
+        <Trigger Property="IsEnabled" Value="False">
+         <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Putty}"/>
+        </Trigger>
+       </ControlTemplate.Triggers>
+      </ControlTemplate>
+     </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+     <Trigger Property="IsKeyboardFocused" Value="True">
+      <Setter Property="BorderBrush" Value="{DynamicResource Green}"/>
+      <Setter Property="BorderThickness" Value="2"/>
+     </Trigger>
+    </Style.Triggers>
+   </Style>
+
+   <Style x:Key="SwitchToggle" TargetType="CheckBox">
+    <Setter Property="VerticalAlignment" Value="Center"/>
+    <Setter Property="Margin" Value="16,0,0,0"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    <Setter Property="Template">
+     <Setter.Value>
+      <ControlTemplate TargetType="CheckBox">
+       <Grid Width="44" Height="26" Background="Transparent">
+        <Border x:Name="Track" Height="24" CornerRadius="12" Background="{DynamicResource LineStrong}"
+            BorderBrush="Transparent" BorderThickness="2" VerticalAlignment="Center"/>
+        <Ellipse x:Name="Thumb" Width="18" Height="18" Fill="{DynamicResource Paper}" HorizontalAlignment="Left" Margin="4,0,0,0"/>
+       </Grid>
+       <ControlTemplate.Triggers>
+        <Trigger Property="IsChecked" Value="True">
+         <Setter TargetName="Track" Property="Background" Value="{DynamicResource Green}"/>
+         <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right"/>
+         <Setter TargetName="Thumb" Property="Margin" Value="0,0,4,0"/>
+        </Trigger>
+        <Trigger Property="IsMouseOver" Value="True">
+         <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource Line}"/>
+        </Trigger>
+        <Trigger Property="IsKeyboardFocused" Value="True">
+         <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource Focus}"/>
+        </Trigger>
+        <Trigger Property="IsEnabled" Value="False">
+         <Setter Property="Opacity" Value="0.5"/>
+         <Setter Property="Cursor" Value="Arrow"/>
+        </Trigger>
+       </ControlTemplate.Triggers>
+      </ControlTemplate>
+     </Setter.Value>
+    </Setter>
+   </Style>
+
+   <Style x:Key="SettingCard" TargetType="Border">
+    <Setter Property="Background" Value="{DynamicResource Paper}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="8"/>
+    <Setter Property="Padding" Value="14,12"/>
+    <Setter Property="Margin" Value="0,0,0,8"/>
+   </Style>
+
+   <Style x:Key="DependentCard" TargetType="Border" BasedOn="{StaticResource SettingCard}">
+    <Style.Triggers>
+     <Trigger Property="IsEnabled" Value="False">
+      <Setter Property="Opacity" Value="0.5"/>
+     </Trigger>
+    </Style.Triggers>
+   </Style>
+
+   <Style x:Key="Detail" TargetType="Border">
+    <Setter Property="Margin" Value="0,12,0,0"/>
+    <Setter Property="Padding" Value="12,2,0,2"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource Green}"/>
+    <Setter Property="BorderThickness" Value="2,0,0,0"/>
+    <Style.Triggers>
+     <Trigger Property="IsEnabled" Value="False">
+      <Setter Property="Opacity" Value="0.45"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+     </Trigger>
+    </Style.Triggers>
+   </Style>
+
+   <Style x:Key="CardTitle" TargetType="TextBlock">
+    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+   </Style>
+   <Style x:Key="DetailLabel" TargetType="TextBlock">
+    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+   </Style>
+   <Style x:Key="CardHint" TargetType="TextBlock">
+    <Setter Property="FontSize" Value="11"/>
+    <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+    <Setter Property="TextWrapping" Value="Wrap"/>
+    <Setter Property="Margin" Value="0,2,0,0"/>
+   </Style>
+   <Style x:Key="FieldError" TargetType="TextBlock">
+    <Setter Property="FontSize" Value="10"/>
+    <Setter Property="Foreground" Value="{DynamicResource Danger}"/>
+    <Setter Property="TextWrapping" Value="Wrap"/>
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Setter Property="Margin" Value="0,3,0,0"/>
+   </Style>
+   <Style x:Key="GroupHeader" TargetType="TextBlock">
+    <Setter Property="FontSize" Value="10"/>
+    <Setter Property="FontWeight" Value="Bold"/>
+    <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+    <Setter Property="Margin" Value="2,16,0,7"/>
+   </Style>
  </Window.Resources>
 
  <Grid>
@@ -253,149 +370,223 @@
      </StackPanel>
     </Border>
 
-    <TextBlock Text="Configuração" FontSize="18" FontWeight="SemiBold" Margin="0,15,0,1"/>
-    <TextBlock Text="Salvo automaticamente; vazio usa o padrão." FontSize="11" Foreground="{DynamicResource Muted}" Margin="0,0,0,2"/>
+     <TextBlock Text="Configuração" FontSize="18" FontWeight="SemiBold" Margin="0,15,0,1"/>
+     <TextBlock Text="Salvo automaticamente. Opções desligadas deixam os campos e arquivos relacionados desativados." FontSize="11" Foreground="{DynamicResource Muted}" Margin="0,0,0,2" TextWrapping="Wrap"/>
 
-    <StackPanel x:Name="SettingsRoot">
-     <Border Height="1" Background="{DynamicResource Line}" Margin="0,8,0,5"/>
-     <TextBlock Text="MÁQUINA E LIMPEZA" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Muted}"/>
-     <Grid Margin="0,7,0,0">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <StackPanel>
-       <TextBlock Text="Limpar o computador" FontWeight="SemiBold"/>
-       <TextBlock Text="Apaga www, bancos, pastas pessoais, perfil ALUNO, extensões e lixeira." FontSize="11" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
-      </StackPanel>
-      <CheckBox x:Name="cleanupCheck" Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0"/>
-     </Grid>
-     <Grid Margin="0,7,0,0">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <StackPanel>
-       <TextBlock Text="Iniciar o WAMP" FontWeight="SemiBold"/>
-       <TextBlock Text="Sem MySQL, bancos falham." FontSize="11" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
-      </StackPanel>
-      <CheckBox x:Name="startWampCheck" Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0"/>
-     </Grid>
-     <Grid Margin="0,8,0,0">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="260"/></Grid.ColumnDefinitions>
-      <StackPanel>
-       <TextBlock Text="Pasta do WAMP (www)" FontWeight="SemiBold"/>
-       <TextBlock Text="Em branco usa C:\wamp64\www." FontSize="11" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
-      </StackPanel>
-      <StackPanel Grid.Column="1">
-       <TextBox x:Name="wampFolderBox" Style="{StaticResource FieldBox}"/>
-       <TextBlock x:Name="wampFolderError" FontSize="10" Foreground="{DynamicResource Danger}" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,2,0,0"/>
-      </StackPanel>
-     </Grid>
+     <StackPanel x:Name="SettingsRoot">
+      <TextBlock Text="MÁQUINA E LIMPEZA" Style="{StaticResource GroupHeader}"/>
 
-     <Border Height="1" Background="{DynamicResource Line}" Margin="0,13,0,5"/>
-     <TextBlock Text="PROVA" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Muted}"/>
-     <Grid Margin="0,8,0,0">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="260"/></Grid.ColumnDefinitions>
-      <StackPanel>
-       <TextBlock Text="Pasta da prova" FontWeight="SemiBold"/>
-       <TextBlock Text="Ao lado dos scripts; pergunta." FontSize="11" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
-      </StackPanel>
-      <StackPanel Grid.Column="1">
-       <TextBox x:Name="sourceFolderBox" Style="{StaticResource FieldBox}"/>
-       <TextBlock x:Name="sourceFolderError" FontSize="10" Foreground="{DynamicResource Danger}" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,2,0,0"/>
-      </StackPanel>
-     </Grid>
-     <Grid Margin="0,7,0,0">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <StackPanel>
-       <TextBlock Text="Remover metadados do macOS" FontWeight="SemiBold"/>
-       <TextBlock Text="Remove metadados." FontSize="11" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
-      </StackPanel>
-      <CheckBox x:Name="removeMacosJunkCheck" Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0"/>
-     </Grid>
-     <Grid Margin="0,7,0,0">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <StackPanel>
-       <TextBlock Text="Importar o banco da prova" FontWeight="SemiBold"/>
-       <TextBlock Text="Importa o arquivo .sql da pasta da prova." FontSize="11" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
-      </StackPanel>
-      <CheckBox x:Name="importDbCheck" Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0"/>
-     </Grid>
-     <Grid Margin="0,8,0,0">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="260"/></Grid.ColumnDefinitions>
-      <StackPanel>
-       <TextBlock Text="Arquivo .sql" FontWeight="SemiBold"/>
-       <TextBlock Text="Nome/caminho relativo; vazio usa o único .sql." FontSize="11" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
-      </StackPanel>
-      <StackPanel Grid.Column="1">
-       <TextBox x:Name="dbFileBox" Style="{StaticResource FieldBox}"/>
-       <TextBlock x:Name="dbFileError" FontSize="10" Foreground="{DynamicResource Danger}" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,2,0,0"/>
-      </StackPanel>
-     </Grid>
-     <Grid Margin="0,7,0,0">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <StackPanel>
-       <TextBlock Text="Copiar a prova para o WAMP" FontWeight="SemiBold"/>
-       <TextBlock Text="Transfere apenas a pasta escolhida para o www." FontSize="11" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
-      </StackPanel>
-      <CheckBox x:Name="copyProjectCheck" Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0"/>
-     </Grid>
-     <Grid Margin="0,7,0,0">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <StackPanel>
-       <TextBlock Text="Abrir o projeto no VS Code" FontWeight="SemiBold"/>
-       <TextBlock Text="Só abre quando a cópia para o WAMP está ligada." FontSize="11" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
-      </StackPanel>
-      <CheckBox x:Name="openInVscodeCheck" Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0"/>
-     </Grid>
+      <Border Style="{StaticResource SettingCard}">
+       <StackPanel>
+        <Grid>
+         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+         <StackPanel>
+          <TextBlock Text="Limpar o computador" Style="{StaticResource CardTitle}"/>
+          <TextBlock Text="Esvazia as pastas de cleanup-folders.txt e apaga a pasta www do WAMP (com os bancos), o perfil ALUNO e a lixeira." Style="{StaticResource CardHint}"/>
+         </StackPanel>
+         <CheckBox x:Name="cleanupCheck" Grid.Column="1" Style="{StaticResource SwitchToggle}" AutomationProperties.Name="Limpar o computador"/>
+        </Grid>
+        <Border x:Name="cleanupFoldersDetail" Style="{StaticResource Detail}">
+         <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <StackPanel VerticalAlignment="Center">
+           <TextBlock Text="Pastas que serão limpas" Style="{StaticResource DetailLabel}"/>
+           <TextBlock Text="Uma pasta por linha, no arquivo cleanup-folders.txt." Style="{StaticResource CardHint}"/>
+          </StackPanel>
+          <Button x:Name="openCleanupFoldersButton" Grid.Column="1" Style="{StaticResource QuietButton}" Content="Abrir cleanup-folders.txt" Margin="12,0,0,0"/>
+         </Grid>
+        </Border>
+       </StackPanel>
+      </Border>
 
-     <Border Height="1" Background="{DynamicResource Line}" Margin="0,13,0,5"/>
-     <TextBlock Text="MONITORAMENTO" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Muted}"/>
-     <Grid Margin="0,7,0,0">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <StackPanel>
-       <TextBlock Text="Monitorar LLMs locais" FontWeight="SemiBold"/>
-       <TextBlock Text="Monitora LLMs." FontSize="11" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
-      </StackPanel>
-      <CheckBox x:Name="monitorLocalLlmCheck" Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0"/>
-     </Grid>
-     <Grid Margin="0,8,0,0">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="260"/></Grid.ColumnDefinitions>
-      <StackPanel>
-       <TextBlock Text="Processos monitorados" FontWeight="SemiBold"/>
-       <TextBlock Text="Nomes por vírgula; vazio usa o Monitor." FontSize="11" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
-      </StackPanel>
-      <StackPanel Grid.Column="1">
-       <TextBox x:Name="llmProcessesBox" Style="{StaticResource FieldBox}"/>
-       <TextBlock x:Name="llmProcessesError" FontSize="10" Foreground="{DynamicResource Danger}" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,2,0,0"/>
-      </StackPanel>
-     </Grid>
-     <Grid Margin="0,7,0,0">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <StackPanel>
-       <TextBlock Text="Registrar dispositivos externos" FontWeight="SemiBold"/>
-       <TextBlock Text="Registra dispositivos." FontSize="11" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
-      </StackPanel>
-      <CheckBox x:Name="monitorExternalDriveCheck" Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0"/>
-     </Grid>
+      <Border Style="{StaticResource SettingCard}">
+       <StackPanel>
+        <Grid>
+         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+         <StackPanel>
+          <TextBlock Text="Sincronizar extensões do VS Code" Style="{StaticResource CardTitle}"/>
+          <TextBlock Text="Instala as extensões de extensions.txt e desinstala todas as outras. Funciona mesmo com a limpeza desligada." Style="{StaticResource CardHint}"/>
+         </StackPanel>
+         <CheckBox x:Name="syncExtensionsCheck" Grid.Column="1" Style="{StaticResource SwitchToggle}" AutomationProperties.Name="Sincronizar extensões do VS Code"/>
+        </Grid>
+        <Border x:Name="extensionsDetail" Style="{StaticResource Detail}">
+         <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <StackPanel VerticalAlignment="Center">
+           <TextBlock Text="Extensões permitidas" Style="{StaticResource DetailLabel}"/>
+           <TextBlock Text="Um identificador por linha, no arquivo extensions.txt." Style="{StaticResource CardHint}"/>
+          </StackPanel>
+          <Button x:Name="openExtensionsButton" Grid.Column="1" Style="{StaticResource QuietButton}" Content="Abrir extensions.txt" Margin="12,0,0,0"/>
+         </Grid>
+        </Border>
+       </StackPanel>
+      </Border>
 
-     <Border Height="1" Background="{DynamicResource Line}" Margin="0,13,0,5"/>
-     <TextBlock Text="ENCERRAMENTO" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Muted}"/>
-     <Grid Margin="0,7,0,0">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <StackPanel>
-       <TextBlock Text="Copiar o projeto de volta" FontWeight="SemiBold"/>
-       <TextBlock Text="Salva um projeto antes da limpeza." FontSize="11" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
-      </StackPanel>
-      <CheckBox x:Name="copyProjectBackCheck" Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0"/>
-     </Grid>
-     <Grid Margin="0,8,0,0">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="260"/></Grid.ColumnDefinitions>
-      <StackPanel>
-       <TextBlock Text="Pasta de resultados" FontWeight="SemiBold"/>
-       <TextBlock Text="Raiz do pendrive; vazio pergunta." FontSize="11" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
-      </StackPanel>
-      <StackPanel Grid.Column="1">
-       <TextBox x:Name="destinationFolderBox" Style="{StaticResource FieldBox}"/>
-       <TextBlock x:Name="destinationFolderError" FontSize="10" Foreground="{DynamicResource Danger}" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,2,0,0"/>
-      </StackPanel>
-     </Grid>
-    </StackPanel>
+      <Border Style="{StaticResource SettingCard}">
+       <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <StackPanel>
+         <TextBlock Text="Iniciar o WAMP" Style="{StaticResource CardTitle}"/>
+         <TextBlock Text="Sem o MySQL ligado, os bancos não são importados nem removidos." Style="{StaticResource CardHint}"/>
+        </StackPanel>
+        <CheckBox x:Name="startWampCheck" Grid.Column="1" Style="{StaticResource SwitchToggle}" AutomationProperties.Name="Iniciar o WAMP"/>
+       </Grid>
+      </Border>
+
+      <Border x:Name="wampFolderDetail" Style="{StaticResource DependentCard}">
+       <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="260"/></Grid.ColumnDefinitions>
+        <StackPanel VerticalAlignment="Center">
+         <TextBlock Text="Pasta do WAMP (www)" Style="{StaticResource CardTitle}"/>
+         <TextBlock Text="Usada ao limpar e ao copiar projetos. Ativa se alguma dessas opções estiver ligada." Style="{StaticResource CardHint}"/>
+        </StackPanel>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0">
+         <TextBox x:Name="wampFolderBox" Style="{StaticResource FieldBox}" Tag="Padrão: C:\wamp64\www" AutomationProperties.Name="Pasta do WAMP (www)"/>
+         <TextBlock x:Name="wampFolderError" Style="{StaticResource FieldError}"/>
+        </StackPanel>
+       </Grid>
+      </Border>
+
+      <TextBlock Text="PROVA" Style="{StaticResource GroupHeader}"/>
+
+      <Border x:Name="sourceFolderDetail" Style="{StaticResource DependentCard}">
+       <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="260"/></Grid.ColumnDefinitions>
+        <StackPanel VerticalAlignment="Center">
+         <TextBlock Text="Pasta da prova" Style="{StaticResource CardTitle}"/>
+         <TextBlock Text="Fica ao lado dos scripts. Ativa se alguma opção que usa a prova estiver ligada." Style="{StaticResource CardHint}"/>
+        </StackPanel>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0">
+         <TextBox x:Name="sourceFolderBox" Style="{StaticResource FieldBox}" Tag="Vazio: o console pergunta" AutomationProperties.Name="Pasta da prova"/>
+         <TextBlock x:Name="sourceFolderError" Style="{StaticResource FieldError}"/>
+        </StackPanel>
+       </Grid>
+      </Border>
+
+      <Border Style="{StaticResource SettingCard}">
+       <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <StackPanel>
+         <TextBlock Text="Remover metadados do macOS" Style="{StaticResource CardTitle}"/>
+         <TextBlock Text="Apaga da pasta da prova os arquivos .DS_Store e ._* (AppleDouble) e as pastas .Spotlight-V100, .Trashes, .fseventsd e similares." Style="{StaticResource CardHint}"
+              ToolTip="Arquivos: .DS_Store, ._*, .localized, .apdisk, .VolumeIcon.icns, .com.apple.timemachine.donotpresent&#10;Pastas: .Spotlight-V100, .Trashes, .fseventsd, .TemporaryItems, .AppleDouble, .DocumentRevisions-V100"/>
+        </StackPanel>
+        <CheckBox x:Name="removeMacosJunkCheck" Grid.Column="1" Style="{StaticResource SwitchToggle}" AutomationProperties.Name="Remover metadados do macOS"/>
+       </Grid>
+      </Border>
+
+      <Border Style="{StaticResource SettingCard}">
+       <StackPanel>
+        <Grid>
+         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+         <StackPanel>
+          <TextBlock Text="Importar o banco da prova" Style="{StaticResource CardTitle}"/>
+          <TextBlock Text="Importa o arquivo .sql da pasta da prova no MySQL." Style="{StaticResource CardHint}"/>
+         </StackPanel>
+         <CheckBox x:Name="importDbCheck" Grid.Column="1" Style="{StaticResource SwitchToggle}" AutomationProperties.Name="Importar o banco da prova"/>
+        </Grid>
+        <Border x:Name="dbFileDetail" Style="{StaticResource Detail}">
+         <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="260"/></Grid.ColumnDefinitions>
+          <StackPanel VerticalAlignment="Center">
+           <TextBlock Text="Arquivo .sql" Style="{StaticResource DetailLabel}"/>
+           <TextBlock Text="Nome ou caminho dentro da pasta da prova." Style="{StaticResource CardHint}"/>
+          </StackPanel>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0">
+           <TextBox x:Name="dbFileBox" Style="{StaticResource FieldBox}" Tag="Vazio: usa o único .sql" AutomationProperties.Name="Arquivo .sql"/>
+           <TextBlock x:Name="dbFileError" Style="{StaticResource FieldError}"/>
+          </StackPanel>
+         </Grid>
+        </Border>
+       </StackPanel>
+      </Border>
+
+      <Border Style="{StaticResource SettingCard}">
+       <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <StackPanel>
+         <TextBlock Text="Copiar a prova para o WAMP" Style="{StaticResource CardTitle}"/>
+         <TextBlock Text="Copia apenas a pasta da prova escolhida para o www." Style="{StaticResource CardHint}"/>
+        </StackPanel>
+        <CheckBox x:Name="copyProjectCheck" Grid.Column="1" Style="{StaticResource SwitchToggle}" AutomationProperties.Name="Copiar a prova para o WAMP"/>
+       </Grid>
+      </Border>
+
+      <Border Style="{StaticResource SettingCard}">
+       <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <StackPanel>
+         <TextBlock Text="Abrir o projeto no VS Code" Style="{StaticResource CardTitle}"/>
+         <TextBlock Text="Só abre quando a cópia para o WAMP está ligada." Style="{StaticResource CardHint}"/>
+        </StackPanel>
+        <CheckBox x:Name="openInVscodeCheck" Grid.Column="1" Style="{StaticResource SwitchToggle}" AutomationProperties.Name="Abrir o projeto no VS Code"/>
+       </Grid>
+      </Border>
+
+      <TextBlock Text="MONITORAMENTO" Style="{StaticResource GroupHeader}"/>
+
+      <Border Style="{StaticResource SettingCard}">
+       <StackPanel>
+        <Grid>
+         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+         <StackPanel>
+          <TextBlock Text="Monitorar processos" Style="{StaticResource CardTitle}"/>
+          <TextBlock Text="Registra no log quando os programas da lista abrem e fecham: IAs locais, mensageiros, VPNs ou qualquer outro." Style="{StaticResource CardHint}"/>
+         </StackPanel>
+         <CheckBox x:Name="monitorProcessesCheck" Grid.Column="1" Style="{StaticResource SwitchToggle}" AutomationProperties.Name="Monitorar processos"/>
+        </Grid>
+        <Border x:Name="processesDetail" Style="{StaticResource Detail}">
+         <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <StackPanel VerticalAlignment="Center">
+           <TextBlock Text="Processos monitorados" Style="{StaticResource DetailLabel}"/>
+           <TextBlock Text="Um nome de processo por linha, no arquivo monitored-processes.txt." Style="{StaticResource CardHint}"/>
+          </StackPanel>
+          <Button x:Name="openProcessesButton" Grid.Column="1" Style="{StaticResource QuietButton}" Content="Abrir monitored-processes.txt" Margin="12,0,0,0"/>
+         </Grid>
+        </Border>
+       </StackPanel>
+      </Border>
+
+      <Border Style="{StaticResource SettingCard}">
+       <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <StackPanel>
+         <TextBlock Text="Registrar dispositivos externos" Style="{StaticResource CardTitle}"/>
+         <TextBlock Text="Anota no log quando um pendrive, HD ou outro dispositivo é conectado durante a sessão. O pendrive da prova é ignorado." Style="{StaticResource CardHint}"/>
+        </StackPanel>
+        <CheckBox x:Name="monitorExternalDriveCheck" Grid.Column="1" Style="{StaticResource SwitchToggle}" AutomationProperties.Name="Registrar dispositivos externos"/>
+       </Grid>
+      </Border>
+
+      <TextBlock Text="ENCERRAMENTO" Style="{StaticResource GroupHeader}"/>
+
+      <Border Style="{StaticResource SettingCard}">
+       <StackPanel>
+        <Grid>
+         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+         <StackPanel>
+          <TextBlock Text="Copiar o projeto de volta" Style="{StaticResource CardTitle}"/>
+          <TextBlock Text="Salva um projeto do WAMP no pendrive antes da limpeza." Style="{StaticResource CardHint}"/>
+         </StackPanel>
+         <CheckBox x:Name="copyProjectBackCheck" Grid.Column="1" Style="{StaticResource SwitchToggle}" AutomationProperties.Name="Copiar o projeto de volta"/>
+        </Grid>
+        <Border x:Name="destinationFolderDetail" Style="{StaticResource Detail}">
+         <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="260"/></Grid.ColumnDefinitions>
+          <StackPanel VerticalAlignment="Center">
+           <TextBlock Text="Pasta de resultados" Style="{StaticResource DetailLabel}"/>
+           <TextBlock Text="Pasta na raiz do pendrive." Style="{StaticResource CardHint}"/>
+          </StackPanel>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0">
+           <TextBox x:Name="destinationFolderBox" Style="{StaticResource FieldBox}" Tag="Vazio: o console pergunta" AutomationProperties.Name="Pasta de resultados"/>
+           <TextBlock x:Name="destinationFolderError" Style="{StaticResource FieldError}"/>
+          </StackPanel>
+         </Grid>
+        </Border>
+       </StackPanel>
+      </Border>
+     </StackPanel>
 
     <TextBlock x:Name="SettingsFileText" FontSize="10" Foreground="{DynamicResource Muted}" Margin="0,14,0,0" TextWrapping="Wrap"/>
     <TextBlock x:Name="SettingsWarning" FontSize="10" Foreground="{DynamicResource Amber}" TextWrapping="Wrap" Visibility="Collapsed"/>

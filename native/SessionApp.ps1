@@ -32,6 +32,8 @@ $script:ToggleTimer = $null
 $script:InputControls = @()
 $script:KeyControls = @{}
 $script:KeyErrors = @{}
+$script:DetailControls = @{}
+$script:FormEnabled = $true
 $script:ConfirmAccepted = $false
 function Get-Control {
   param([string]$Name)
@@ -88,11 +90,42 @@ function Set-Banner {
 function Hide-Banner {
   $script:Notice.Visibility = 'Collapsed'
 }
+# Each dependent block (folder field or list-file button) is only usable while at least one
+# of its boolean settings is on.
+$script:Dependents = @(
+  @{ Detail='cleanupFoldersDetail'; Needs=@('cleanup') }
+  @{ Detail='extensionsDetail'; Needs=@('syncExtensions') }
+  @{ Detail='wampFolderDetail'; Needs=@('cleanup','copyProject','copyProjectBack') }
+  @{ Detail='sourceFolderDetail'; Needs=@('removeMacosJunk','importDb','copyProject','copyProjectBack') }
+  @{ Detail='dbFileDetail'; Needs=@('importDb') }
+  @{ Detail='processesDetail'; Needs=@('monitorProcesses') }
+  @{ Detail='destinationFolderDetail'; Needs=@('copyProjectBack') }
+)
+function Update-Dependencies {
+  $values = Read-UiValues
+  foreach ($dependent in $script:Dependents) {
+    $active = @($dependent.Needs | Where-Object { $values[$_] -eq $true }).Count -gt 0
+    $script:DetailControls[$dependent.Detail].IsEnabled = $active -and $script:FormEnabled
+  }
+}
+# Opens one of the editable list files (extensions, folders, processes) in Notepad.
+function Open-ListFile {
+  param([string]$Name)
+  $path = Join-Path $script:AppRoot $Name
+  if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+    Set-Banner 'warning' 'Arquivo não encontrado' "$Name não está em $script:AppRoot."
+    return
+  }
+  try { Start-Process -FilePath 'notepad.exe' -ArgumentList ('"' + $path + '"') }
+  catch { Set-Banner 'error' 'Não foi possível abrir o arquivo' $_.Exception.Message }
+}
 function Set-FormEnabled {
   param([bool]$Enabled)
+  $script:FormEnabled = $Enabled
   foreach ($control in $script:InputControls) { $control.IsEnabled = $Enabled }
   $script:SetupMode.IsEnabled = $Enabled
   $script:FinishMode.IsEnabled = $Enabled
+  Update-Dependencies
 }
 function Read-UiValues {
   $values = @{}
@@ -173,6 +206,7 @@ function Set-ImpactItems {
   $script:ImpactToggle.Content = if ($script:ImpactDetails.Visibility -eq 'Visible') { 'Ocultar efeitos' } else { "Ver todos os efeitos ($($Impact.Items.Count))" }
 }
 function Update-Preview {
+  Update-Dependencies
   if (-not $script:State -or -not $script:State.IsValid) { return }
   $values = Read-UiValues
   $mode = Get-Mode
@@ -629,6 +663,10 @@ function Wire-UI {
   }) | Out-Null
   $script:NoticeRetry.Add_Click({ Save-Settings | Out-Null }) | Out-Null
   $script:StartButton.Add_Click({ Start-Workflow }) | Out-Null
+  foreach ($entry in @(@('openCleanupFoldersButton', 'cleanup-folders.txt'), @('openExtensionsButton', 'extensions.txt'), @('openProcessesButton', 'monitored-processes.txt'))) {
+    $file = $entry[1]
+    (Get-Control $entry[0]).Add_Click({ Open-ListFile $file }.GetNewClosure()) | Out-Null
+  }
   $script:TextTimer = New-Object System.Windows.Threading.DispatcherTimer
   $script:TextTimer.Interval = [TimeSpan]::FromMilliseconds(650)
   $script:TextTimer.Add_Tick({ $script:TextTimer.Stop(); Save-Settings | Out-Null }) | Out-Null
@@ -700,16 +738,17 @@ function New-MainWindow {
   $map = @{
     cleanup = 'cleanupCheck'; wampFolder = 'wampFolderBox'; sourceFolder = 'sourceFolderBox'
     removeMacosJunk = 'removeMacosJunkCheck'; startWamp = 'startWampCheck'; importDb = 'importDbCheck'
-    dbFile = 'dbFileBox'; copyProject = 'copyProjectCheck'; monitorLocalLlm = 'monitorLocalLlmCheck'
-    llmProcesses = 'llmProcessesBox'; monitorExternalDrive = 'monitorExternalDriveCheck'
+    dbFile = 'dbFileBox'; copyProject = 'copyProjectCheck'; monitorProcesses = 'monitorProcessesCheck'
+    syncExtensions = 'syncExtensionsCheck'; monitorExternalDrive = 'monitorExternalDriveCheck'
     openInVscode = 'openInVscodeCheck'; copyProjectBack = 'copyProjectBackCheck'; destinationFolder = 'destinationFolderBox'
   }
   foreach ($key in $map.Keys) { $script:KeyControls[$key] = Get-Control $map[$key] }
   $script:KeyErrors = @{
     wampFolder = (Get-Control 'wampFolderError'); sourceFolder = (Get-Control 'sourceFolderError')
-    dbFile = (Get-Control 'dbFileError'); llmProcesses = (Get-Control 'llmProcessesError')
+    dbFile = (Get-Control 'dbFileError')
     destinationFolder = (Get-Control 'destinationFolderError')
   }
+  foreach ($dependent in $script:Dependents) { $script:DetailControls[$dependent.Detail] = Get-Control $dependent.Detail }
   $script:InputControls = @($script:KeyControls.Values)
 }
 function Write-CaptureEvidence {

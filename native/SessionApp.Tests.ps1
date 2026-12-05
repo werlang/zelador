@@ -256,6 +256,13 @@ $values['cleanup'] = $false
 $values['removeMacosJunk'] = $true
 $impact = Get-SessionImpact 'setup' $values
 Assert-True (@($impact.Items | Where-Object { $_.Text -like 'Os metadados do macOS*' }).Count -gt 0) 'metadata removal disclosed independently of cleanup'
+Assert-True (@($impact.Items | Where-Object { $_.Text -like '*.DS_Store*' }).Count -gt 0) 'metadata removal names the macOS files'
+$values['syncExtensions'] = $false
+$impact = Get-SessionImpact 'setup' $values
+Assert-True (@($impact.Items | Where-Object { $_.Text -like 'As extens*VS Code n*o ser*alteradas*' }).Count -gt 0) 'extension sync off is disclosed'
+$values['syncExtensions'] = $true
+$impact = Get-SessionImpact 'finish' $values
+Assert-True (@($impact.Items | Where-Object { $_.Text -like '*extensions.txt*' }).Count -gt 0) 'extension sync on is disclosed when finishing'
 
 # --- confirmed snapshot ---
 $values = Get-SessionDefaults
