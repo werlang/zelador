@@ -12,9 +12,9 @@ function Assert-True {
 # --- every setting maps to its variable ---
 $r = ConvertFrom-SettingsJson @'
 {
-  "cleanup": false, "wampFolder": "D:\\www", "sourceFolder": "prova-01", "removeMacosJunk": true,
+  "cleanup": false, "syncExtensions": false, "wampFolder": "D:\\www", "sourceFolder": "prova-01", "removeMacosJunk": true,
   "startWamp": false, "importDb": true, "dbFile": "banco.sql", "copyProject": false,
-  "monitorLocalLlm": true, "llmProcesses": "ollama, LM Studio", "monitorExternalDrive": false,
+  "monitorProcesses": true, "monitorExternalDrive": false,
   "openInVscode": false, "copyProjectBack": true, "destinationFolder": "resultados"
 }
 '@
@@ -26,7 +26,8 @@ Assert-True ($r.Variables['WAMP_AUTOSTART'] -eq '0') 'startWamp maps to WAMP_AUT
 Assert-True ($r.Variables['WAMP_WWW'] -eq 'D:\www') 'wampFolder maps to WAMP_WWW'
 Assert-True ($r.Variables['SOURCE_FOLDER'] -eq 'prova-01') 'sourceFolder maps to SOURCE_FOLDER'
 Assert-True ($r.Variables['DB_FILE'] -eq 'banco.sql') 'dbFile maps to DB_FILE'
-Assert-True ($r.Variables['CFG_LLM_PROCESSES'] -eq 'ollama, LM Studio') 'llmProcesses keeps names with spaces'
+Assert-True ($r.Variables['CFG_SYNC_EXTENSIONS'] -eq '0') 'syncExtensions maps to CFG_SYNC_EXTENSIONS'
+Assert-True ($r.Variables['CFG_MONITOR_PROCESSES'] -eq '1') 'monitorProcesses maps to CFG_MONITOR_PROCESSES'
 Assert-True ($r.Variables['CFG_DESTINATION_FOLDER'] -eq 'resultados') 'destinationFolder maps to CFG_DESTINATION_FOLDER'
 Assert-True ($r.Variables['CFG_COPY_BACK'] -eq '1' -and $r.Variables['CFG_COPY_PROJECT'] -eq '0') 'copyProjectBack and copyProject are independent'
 

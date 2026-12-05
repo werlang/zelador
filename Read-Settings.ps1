@@ -21,6 +21,7 @@ param(
 # JSON setting name -> environment variable and expected JSON type.
 $SettingDefinitions = @{
     cleanup              = @{ Env = 'CFG_CLEANUP';            Type = 'bool' }
+    syncExtensions       = @{ Env = 'CFG_SYNC_EXTENSIONS';    Type = 'bool' }
     wampFolder           = @{ Env = 'WAMP_WWW';               Type = 'string' }
     sourceFolder         = @{ Env = 'SOURCE_FOLDER';          Type = 'string' }
     removeMacosJunk      = @{ Env = 'CFG_REMOVE_MACOS_JUNK';  Type = 'bool' }

@@ -4,6 +4,7 @@ $script:ProjectRoot = Split-Path -Parent $script:NativeRoot
 . (Join-Path $script:ProjectRoot 'Read-Settings.ps1')
 $script:UiSettings = @(
   [pscustomobject]@{ Key='cleanup'; Kind='boolean'; Default=$true; Group='machine'; Env=$SettingDefinitions['cleanup'].Env; Label='Limpar o computador' },
+  [pscustomobject]@{ Key='syncExtensions'; Kind='boolean'; Default=$true; Group='machine'; Env=$SettingDefinitions['syncExtensions'].Env; Label='Sincronizar extensões do VS Code' },
   [pscustomobject]@{ Key='wampFolder'; Kind='string'; Default=''; Group='machine'; Env=$SettingDefinitions['wampFolder'].Env; Label='Pasta do WAMP (www)' },
   [pscustomobject]@{ Key='sourceFolder'; Kind='string'; Default=''; Group='project'; Env=$SettingDefinitions['sourceFolder'].Env; Label='Pasta da prova' },
   [pscustomobject]@{ Key='removeMacosJunk'; Kind='boolean'; Default=$true; Group='project'; Env=$SettingDefinitions['removeMacosJunk'].Env; Label='Remover metadados do macOS' },

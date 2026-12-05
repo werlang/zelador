@@ -151,6 +151,11 @@ REM ========================================
 echo.
 if "%CFG_CLEANUP%"=="0" (
     echo Cleanup is disabled in settings.json. Skipping cleanup.
+    REM Extension sync is its own setting: it still runs when the cleanup is off
+    if not "%CFG_SYNC_EXTENSIONS%"=="0" if /I not "%SETUP_WAMP_SKIP_EXTENSION_SYNC%"=="1" if exist "%~dp0cleanup_wamp.bat" (
+        echo Syncing VS Code extensions...
+        call "%~dp0cleanup_wamp.bat" __SYNC_EXT__
+    )
     goto :finished
 )
 

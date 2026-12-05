@@ -158,7 +158,9 @@ REM Step 6: Sync VS Code extensions
 REM ========================================
 echo [6/7] Syncing VS Code extensions...
 
-if /I "%SETUP_WAMP_SKIP_EXTENSION_SYNC%"=="1" (
+if "%CFG_SYNC_EXTENSIONS%"=="0" (
+    echo Extension sync is disabled in settings.json. Skipping extension sync.
+) else if /I "%SETUP_WAMP_SKIP_EXTENSION_SYNC%"=="1" (
     echo Skipping extension sync.
 ) else if not exist "%EXTENSION_LIST%" (
     echo WARNING: Extension list not found at %EXTENSION_LIST%. Skipping extension sync.
