@@ -29,13 +29,24 @@ Assert-True ($null -eq (Resolve-Rule $index['node'] 'C:\Program Files\nodejs\nod
 Assert-True ($null -ne (Resolve-Rule $index['node'] 'C:\Users\a\.lmstudio\x\NODE.exe')) 'node.exe under .lmstudio matches (case-insensitive)'
 Assert-True (-not $index.ContainsKey('python')) 'python is not watched'
 
-# --- custom process list (llmProcesses setting) ---
+# --- custom process list (comma-separated) ---
 $custom = ConvertTo-Watchlist 'ollama, LM Studio ,,llama-server.exe'
 Assert-True ($custom.Count -eq 3) 'blank entries are dropped'
 Assert-True ($custom[1].Name -eq 'LM Studio' -and $custom[1].Runtime -eq 'LM Studio' -and $custom[1].Kind -eq 'Direct') 'names are trimmed and kept with spaces'
 $customIndex = Build-RuleIndex $custom
 Assert-True ($customIndex.ContainsKey('lm studio') -and $customIndex.ContainsKey('llama-server') -and -not $customIndex.ContainsKey('ollama app')) 'custom list replaces the defaults and strips .exe'
 Assert-True ((ConvertTo-Watchlist ' , ').Count -eq 0) 'a list without names is empty'
+
+# --- process list file (monitored-processes.txt) ---
+$procFile = Join-Path ([IO.Path]::GetTempPath()) ('procs-' + [guid]::NewGuid().ToString('N') + '.txt')
+try {
+    Set-Content -LiteralPath $procFile -Value @('# comment', '', '  ollama ', 'LM Studio', '  # another comment', 'llama-server') -Encoding UTF8
+    Assert-True ((Read-ProcessesFile $procFile) -eq 'ollama,LM Studio,llama-server') 'file names are trimmed, comments and blanks dropped'
+    Set-Content -LiteralPath $procFile -Value @('# only comments') -Encoding UTF8
+    Assert-True ((Read-ProcessesFile $procFile) -eq '') 'a file without names gives an empty list'
+} finally { Remove-Item -LiteralPath $procFile -ErrorAction SilentlyContinue }
+Assert-True ((Read-ProcessesFile (Join-Path ([IO.Path]::GetTempPath()) 'does-not-exist.txt')) -eq '') 'a missing file gives an empty list'
+Assert-True ((Read-ProcessesFile $null) -eq '') 'no file given gives an empty list'
 
 # --- lifetime tracking ---
 $tracked = @{}

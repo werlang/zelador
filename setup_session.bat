@@ -228,10 +228,10 @@ REM Step 4: Start the monitor and VS Code
 REM ========================================
 echo [4/4] Starting monitor and VS Code...
 
-REM Monitor records LLM process activity and device connections (finish_session.bat stops it)
-REM (settings: monitorLocalLlm, llmProcesses, monitorExternalDrive)
+REM Monitor records watched process activity and device connections (finish_session.bat stops it)
+REM (settings: monitorProcesses, monitorExternalDrive; processes come from monitored-processes.txt)
 set "MONITOR_ON="
-if not "%CFG_MONITOR_LLM%"=="0" set "MONITOR_ON=1"
+if not "%CFG_MONITOR_PROCESSES%"=="0" set "MONITOR_ON=1"
 if not "%CFG_MONITOR_DRIVE%"=="0" set "MONITOR_ON=1"
 if not defined MONITOR_ON (
     echo Monitoring is disabled in settings.json. Skipping monitor.
@@ -246,8 +246,8 @@ if not exist "%~dp0Monitor.ps1" (
 REM Monitor.ps1 options: the setup drive is whitelisted only when devices are monitored
 set "MONITOR_ARGS=-SetupDrive %~d0"
 if "%CFG_MONITOR_DRIVE%"=="0" set "MONITOR_ARGS=-NoDevices"
-if "%CFG_MONITOR_LLM%"=="0" set "MONITOR_ARGS=%MONITOR_ARGS% -NoLlm"
-if not "%CFG_MONITOR_LLM%"=="0" if defined CFG_LLM_PROCESSES set "MONITOR_ARGS=%MONITOR_ARGS% -LlmProcesses "%CFG_LLM_PROCESSES%""
+if "%CFG_MONITOR_PROCESSES%"=="0" set "MONITOR_ARGS=%MONITOR_ARGS% -NoLlm"
+if not "%CFG_MONITOR_PROCESSES%"=="0" if exist "%~dp0monitored-processes.txt" set "MONITOR_ARGS=%MONITOR_ARGS% -ProcessesFile "%~dp0monitored-processes.txt""
 
 :start_monitor
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0Monitor.ps1" %MONITOR_ARGS%

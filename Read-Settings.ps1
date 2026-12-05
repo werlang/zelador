@@ -28,8 +28,7 @@ $SettingDefinitions = @{
     importDb             = @{ Env = 'CFG_IMPORT_DB';          Type = 'bool' }
     dbFile               = @{ Env = 'DB_FILE';                Type = 'string' }
     copyProject          = @{ Env = 'CFG_COPY_PROJECT';       Type = 'bool' }
-    monitorLocalLlm      = @{ Env = 'CFG_MONITOR_LLM';        Type = 'bool' }
-    llmProcesses         = @{ Env = 'CFG_LLM_PROCESSES';      Type = 'string' }
+    monitorProcesses     = @{ Env = 'CFG_MONITOR_PROCESSES';  Type = 'bool' }
     monitorExternalDrive = @{ Env = 'CFG_MONITOR_DRIVE';      Type = 'bool' }
     openInVscode         = @{ Env = 'CFG_OPEN_VSCODE';        Type = 'bool' }
     copyProjectBack      = @{ Env = 'CFG_COPY_BACK';          Type = 'bool' }
@@ -69,9 +68,6 @@ function ConvertFrom-SettingsJson {
         # A file name or a path relative to the project folder (e.g. public/api/banco.sql).
         if ($name -eq 'dbFile' -and ($text -match '(^|[\\/])\.\.([\\/]|$)|^[\\/]|:')) {
             $result.Errors += "Setting 'dbFile' must be a file name or a path inside the project folder."; continue
-        }
-        if ($name -eq 'llmProcesses' -and -not (($text -split ',') | Where-Object { $_.Trim() })) {
-            $result.Errors += "Setting 'llmProcesses' needs at least one process name."; continue
         }
         $result.Variables[$definition.Env] = $text
     }

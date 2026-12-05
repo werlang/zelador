@@ -65,8 +65,8 @@ foreach ($bad in @('..\\banco.sql', 'api/../../banco.sql', '/banco.sql', '\\banc
 }
 $r = ConvertFrom-SettingsJson '{ "dbFile": "my..file.sql" }'
 Assert-True ($r.Errors.Count -eq 0) 'dots inside a file name are fine'
-$r = ConvertFrom-SettingsJson '{ "llmProcesses": " , " }'
-Assert-True ($r.Errors.Count -eq 1) 'llmProcesses without any name is an error'
+$r = ConvertFrom-SettingsJson '{ "llmProcesses": "ollama", "monitorLocalLlm": true }'
+Assert-True ($r.Errors.Count -eq 0 -and $r.Warnings.Count -eq 2 -and $r.Variables.Count -eq 0) 'the old process settings are now unknown settings (use monitored-processes.txt)'
 
 # --- typos are reported but do not stop the run ---
 $r = ConvertFrom-SettingsJson '{ "cleanUp": true, "clenaup": false }'

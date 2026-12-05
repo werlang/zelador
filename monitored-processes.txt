@@ -1,0 +1,11 @@
+# Processos registrados pelo monitor durante a sessão
+# Um nome de processo por linha (sem .exe); linhas iniciadas por # são comentários.
+# Pode ser qualquer programa: IAs locais, mensageiros, terminais, VPNs, etc.
+# Se não houver nenhum nome, o monitor usa a lista padrão dele (Monitor.ps1).
+# O monitor só registra quando cada processo abre e fecha; ele não bloqueia nada.
+# Programas desta lista já abertos ao iniciar o monitor precisam ser fechados antes.
+
+ollama
+ollama app
+LM Studio
+llama-server

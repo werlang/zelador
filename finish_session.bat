@@ -120,12 +120,12 @@ echo Copy completed.
 :after_copy
 
 REM ========================================
-REM Step 4: Stop the monitor (settings: monitorLocalLlm, monitorExternalDrive)
+REM Step 4: Stop the monitor (settings: monitorProcesses, monitorExternalDrive)
 REM Its log is saved inside the copied project folder, or next to this script
 REM when the project is not copied back
 REM ========================================
 set "MONITOR_ON="
-if not "%CFG_MONITOR_LLM%"=="0" set "MONITOR_ON=1"
+if not "%CFG_MONITOR_PROCESSES%"=="0" set "MONITOR_ON=1"
 if not "%CFG_MONITOR_DRIVE%"=="0" set "MONITOR_ON=1"
 if not defined MONITOR_ON goto :after_monitor
 if not exist "%~dp0Monitor.ps1" goto :after_monitor

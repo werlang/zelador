@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Records LLM runtime activity and Plug and Play device connections during an assessment.
+    Records watched process activity (LLM runtimes by default) and Plug and Play device connections during an assessment.
 
 .DESCRIPTION
     .\Monitor.ps1             Start monitoring (hidden background process).
@@ -8,7 +8,9 @@
                               Mark the physical setup drive as authorized for this session.
     .\Monitor.ps1 -LlmProcesses "ollama,LM Studio"
                               Watch only these process names (comma-separated) instead of the default watchlist.
-    .\Monitor.ps1 -NoLlm      Do not watch LLM processes (devices only).
+    .\Monitor.ps1 -ProcessesFile monitored-processes.txt
+                              Same, reading one process name per line from a file (# starts a comment).
+    .\Monitor.ps1 -NoLlm      Do not watch processes (devices only).
     .\Monitor.ps1 -NoDevices  Do not log device connections (LLM processes only).
     .\Monitor.ps1 -Shutdown   Stop monitoring and copy the session log into the CURRENT directory.
     .\Monitor.ps1 -Shutdown -SessionId <id>
@@ -27,6 +29,7 @@ param(
     [ValidatePattern('^[A-Za-z]:$')]
     [string]$SetupDrive,
     [string]$LlmProcesses, # comma-separated process names that replace the default $Watchlist
+    [string]$ProcessesFile, # text file with one process name per line; used when -LlmProcesses is not given
     [switch]$NoLlm,        # do not watch LLM processes
     [switch]$NoDevices     # do not log device connections
 )
@@ -74,6 +77,16 @@ function ConvertTo-Watchlist {
     @($Names -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ } | ForEach-Object {
         @{ Runtime = $_; Kind = 'Direct'; Name = $_ }
     })
+}
+
+# Reads a process list file (one name per line, # starts a comment) as a comma-separated
+# string, or '' when the file is missing or has no names.
+function Read-ProcessesFile {
+    param([string]$FilePath)
+    if (-not $FilePath -or -not (Test-Path -LiteralPath $FilePath -PathType Leaf)) { return '' }
+    $names = @(Get-Content -LiteralPath $FilePath -Encoding UTF8 | ForEach-Object { $_.Trim() } |
+        Where-Object { $_ -and -not $_.StartsWith('#') })
+    $names -join ','
 }
 
 # Exit codes: 0 ok | 1 no active monitor | 2 already running | 3 watched program already
@@ -682,9 +695,13 @@ function Invoke-Shutdown {
 # ENTRY POINT (skipped when dot-sourced by the tests)
 # =====================================================================
 if ($NoLlm) { $Watchlist = @() }
-elseif ($LlmProcesses) {
-    $custom = ConvertTo-Watchlist $LlmProcesses
-    if ($custom.Count -gt 0) { $Watchlist = $custom }
+else {
+    # Resolved here, before the launcher forwards -LlmProcesses to the background monitor.
+    if (-not $LlmProcesses) { $LlmProcesses = Read-ProcessesFile $ProcessesFile }
+    if ($LlmProcesses) {
+        $custom = ConvertTo-Watchlist $LlmProcesses
+        if ($custom.Count -gt 0) { $Watchlist = $custom }
+    }
 }
 $script:RuleIndex = Build-RuleIndex $Watchlist
 

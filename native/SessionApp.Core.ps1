@@ -11,8 +11,7 @@ $script:UiSettings = @(
   [pscustomobject]@{ Key='importDb'; Kind='boolean'; Default=$true; Group='project'; Env=$SettingDefinitions['importDb'].Env; Label='Importar o banco da prova' },
   [pscustomobject]@{ Key='dbFile'; Kind='string'; Default=''; Group='project'; Env=$SettingDefinitions['dbFile'].Env; Label='Arquivo .sql' },
   [pscustomobject]@{ Key='copyProject'; Kind='boolean'; Default=$true; Group='project'; Env=$SettingDefinitions['copyProject'].Env; Label='Copiar a prova para o WAMP' },
-  [pscustomobject]@{ Key='monitorLocalLlm'; Kind='boolean'; Default=$true; Group='monitor'; Env=$SettingDefinitions['monitorLocalLlm'].Env; Label='Monitorar LLMs locais' },
-  [pscustomobject]@{ Key='llmProcesses'; Kind='string'; Default=''; Group='monitor'; Env=$SettingDefinitions['llmProcesses'].Env; Label='Processos monitorados' },
+  [pscustomobject]@{ Key='monitorProcesses'; Kind='boolean'; Default=$true; Group='monitor'; Env=$SettingDefinitions['monitorProcesses'].Env; Label='Monitorar processos' },
   [pscustomobject]@{ Key='monitorExternalDrive'; Kind='boolean'; Default=$true; Group='monitor'; Env=$SettingDefinitions['monitorExternalDrive'].Env; Label='Registrar dispositivos externos' },
   [pscustomobject]@{ Key='openInVscode'; Kind='boolean'; Default=$true; Group='project'; Env=$SettingDefinitions['openInVscode'].Env; Label='Abrir o projeto no VS Code' },
   [pscustomobject]@{ Key='copyProjectBack'; Kind='boolean'; Default=$true; Group='finish'; Env=$SettingDefinitions['copyProjectBack'].Env; Label='Copiar o projeto de volta' },
@@ -333,9 +332,6 @@ function Test-SessionSettingValue {
   }
   if ($Key -eq 'dbFile' -and $text -match '(^|[\\/])\.\.([\\/]|$)|^[\\/]|:') {
     return [pscustomobject]@{ Ok=$false; Message='A chave dbFile deve ser um nome ou caminho dentro da pasta da prova.' }
-  }
-  if ($Key -eq 'llmProcesses' -and -not (($text -split ',') | Where-Object { $_.Trim() })) {
-    return [pscustomobject]@{ Ok=$false; Message='A chave llmProcesses precisa de pelo menos um nome de processo.' }
   }
   [pscustomobject]@{ Ok=$true; Message='' }
 }
