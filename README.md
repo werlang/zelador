@@ -24,18 +24,19 @@ O script prepara os computadores do laboratório antes da prova: limpa arquivos 
 - **`start_wamp.bat`**: inicia o WAMP e espera o MySQL.
 - **`finish_session.bat`**: copia o projeto de volta, encerra o monitor e roda a limpeza.
 - **`settings.json`** (opcional) e **`Read-Settings.ps1`**: configuração.
-- **`Monitor.ps1`** e **`MONITOR.md`**: monitor de LLMs e dispositivos.
+- **`Monitor.ps1`** e **`MONITOR.md`**: monitor de processos (LLMs por padrão) e dispositivos.
+- **`cleanup-folders.txt`**, **`extensions.txt`** e **`monitored-processes.txt`**: listas editáveis, uma entrada por linha (`#` comenta). Pastas limpas, extensões do VS Code permitidas e processos monitorados. O aplicativo tem um botão para abrir cada uma.
 
 Módulos opcionais: se `cleanup_wamp.bat`, `start_wamp.bat` ou `import_database.bat` não existir, o setup avisa e pula a etapa (o `import_database.bat` precisa do `start_wamp.bat`). Um módulo presente que falha no setup interrompe o workflow. No cleanup, falha ao remover um banco é aviso; a limpeza de arquivos continua. O `settings.json` só pode existir junto com o `Read-Settings.ps1`.
 
 | Etapa | Script | Ação |
 |-------|--------|------|
-| 1 | cleanup | Limpa pastas do usuário atual |
+| 1 | cleanup | Limpa as pastas de `cleanup-folders.txt` |
 | 2 | cleanup | Limpa áreas públicas "ALUNO" |
 | 3 | cleanup | Limpa o perfil do usuário ALUNO |
 | 4 | cleanup | Remove os bancos dos projetos do www |
 | 5 | cleanup | Limpa a pasta www |
-| 6 | cleanup | Sincroniza extensões do VS Code |
+| 6 | cleanup | Sincroniza extensões do VS Code (também roda sozinho com `cleanup=false` e `syncExtensions=true`) |
 | 7 | cleanup | Esvazia a lixeira |
 | 8 | setup | Inicia o WAMP |
 | 9 | setup | Remove metadados do macOS, importa o banco e copia a prova |
@@ -49,7 +50,7 @@ Módulos opcionais: se `cleanup_wamp.bat`, `start_wamp.bat` ou `import_database.
 
 ### Aplicativo Sessão de prova (recomendado)
 
-1. Copie para a raiz do pendrive: `Open-Session.cmd`, a pasta `native/`, os scripts `.bat`, `Read-Settings.ps1`, `Monitor.ps1`, `extensions.txt`, `README.md`, `MONITOR.md` e, se usar, `settings.json`.
+1. Copie para a raiz do pendrive: `Open-Session.cmd`, a pasta `native/`, os scripts `.bat`, `Read-Settings.ps1`, `Monitor.ps1`, `extensions.txt`, `cleanup-folders.txt`, `monitored-processes.txt`, `README.md`, `MONITOR.md` e, se usar, `settings.json`.
 2. Dê duplo clique em `Open-Session.cmd`.
 3. Escolha **Preparar sessão** ou **Encerrar sessão**.
 4. Edite a configuração na janela. Alterações são salvas automaticamente ao sair do campo, ao marcar uma opção ou após uma pequena pausa.
@@ -91,6 +92,8 @@ Pendrive (E:\ ou F:\)
 ├── settings.json             opcional
 ├── settings.example.json
 ├── extensions.txt
+├── cleanup-folders.txt
+├── monitored-processes.txt
 └── prova-php-01/
 ```
 
@@ -99,6 +102,7 @@ Pendrive (E:\ ou F:\)
 ### Interface e confirmação
 
 - “Sessão de prova” no topo, faixa pine e ação principal verde. Em 760×535 a primeira configuração editável e a ação principal aparecem juntas; a lista longa de impacto fica em **Ver todos os efeitos**.
+- Cada opção é um cartão com um interruptor. Campos de pasta e botões de lista (**Abrir extensions.txt**, **Abrir cleanup-folders.txt**, **Abrir monitored-processes.txt**) só ficam ativos quando a opção booleana que os usa está ligada; desligada, o bloco fica esmaecido.
 - A confirmação de limpeza é sempre exibida. Quando `copyProjectBack` é `false` e `cleanup` é `true`, o botão de encerrar só é liberado após marcar explicitamente que o projeto será apagado sem cópia. **Cancelar** é o foco/padrão.
 - O aplicativo não fecha durante a execução do workflow. Ao fechar, tenta salvar; se não conseguir, continua aberto para tentar de novo.
 - O fixture/captura é sempre inerte: nunca inicia um workflow.
@@ -148,22 +152,24 @@ O `setup_session.bat` e o `finish_session.bat` leem um `settings.json` opcional.
 
 | Chave | Tipo | Padrão | Script | O que faz |
 |-------|------|--------|--------|-----------|
-| `cleanup` | boolean | `true` | setup, finish | Executa o `cleanup_wamp.bat` |
+| `cleanup` | boolean | `true` | setup, finish | Executa o `cleanup_wamp.bat`; as pastas do usuário vêm de `cleanup-folders.txt` |
+| `syncExtensions` | boolean | `true` | setup, finish | Sincroniza as extensões do VS Code com `extensions.txt`, mesmo com `cleanup=false` |
 | `wampFolder` | string | `C:\wamp64\www` | setup, finish | Pasta www do WAMP |
 | `sourceFolder` | string | pergunta | setup, finish | Pasta da prova ao lado dos scripts |
-| `removeMacosJunk` | boolean | `true` | setup | Remove metadados do macOS antes de copiar |
+| `removeMacosJunk` | boolean | `true` | setup | Remove `.DS_Store`, `._*`, `.localized`, `.apdisk`, `.VolumeIcon.icns`, `.com.apple.timemachine.donotpresent` e as pastas `.Spotlight-V100`, `.Trashes`, `.fseventsd`, `.TemporaryItems`, `.AppleDouble`, `.DocumentRevisions-V100` da pasta da prova antes de copiar |
 | `startWamp` | boolean | `true` | setup, finish | Inicia o WAMP |
 | `importDb` | boolean | `true` | setup | Importa o banco da prova |
 | `dbFile` | string | único `.sql` | setup | Nome ou caminho relativo do `.sql` |
 | `copyProject` | boolean | `true` | setup | Copia a prova para o www |
-| `monitorLocalLlm` | boolean | `true` | setup, finish | Monitora LLMs locais |
-| `llmProcesses` | string | lista do Monitor | setup | Processos separados por vírgula |
-| `monitorExternalDrive` | boolean | `true` | setup, finish | Registra dispositivos externos |
+| `monitorProcesses` | boolean | `true` | setup, finish | Registra quando os processos de `monitored-processes.txt` abrem e fecham (qualquer programa, não só LLMs) |
+| `monitorExternalDrive` | boolean | `true` | setup, finish | Registra no log pendrives, HDs e outros dispositivos conectados durante a sessão; o pendrive da prova é ignorado |
 | `openInVscode` | boolean | `true` | setup | Abre o projeto copiado no VS Code |
 | `copyProjectBack` | boolean | `true` | finish | Copia o projeto do www de volta |
 | `destinationFolder` | string | pergunta | finish | Pasta de resultados na raiz do pendrive |
 
 Campos de texto em branco removem a chave e restauram o padrão. `null` também significa “não definido”. No encerramento, o log do monitor fica na cópia; com `copyProjectBack=false`, na pasta do executável/scripts. Com `cleanup=true` e `copyProjectBack=false`, o finish apaga o projeto sem salvar cópia e avisa antes.
+
+As chaves antigas `monitorLocalLlm` e `llmProcesses` foram substituídas por `monitorProcesses` e pelo arquivo `monitored-processes.txt`; se ainda estiverem no `settings.json`, geram só um aviso e são ignoradas.
 
 ## Importar o banco da prova
 
@@ -179,9 +185,15 @@ O `import_database.bat` procura um `.sql` na pasta da prova e importa no MySQL d
 - No modo `cleanup`, lê `CREATE DATABASE`/`CREATE SCHEMA`/`USE` e remove com `DROP DATABASE IF EXISTS`; bancos de sistema nunca são removidos.
 - O `cleanup_wamp.bat` usa o modo cleanup em cada pasta do www antes de apagá-la.
 
+## Listas editáveis
+
+- **`cleanup-folders.txt`**: uma pasta por linha; variáveis como `%USER_PROFILE_ROOT%` são expandidas e cada pasta existente é apagada e recriada. Raízes de unidade e caminhos muito curtos são recusados. A pasta www (com os bancos), as áreas públicas, o perfil ALUNO e a lixeira continuam fixos no script.
+- **`monitored-processes.txt`**: um nome de processo por linha, sem `.exe`. Sem nenhum nome, vale a lista padrão do `Monitor.ps1`. Pode ser qualquer programa.
+- **`extensions.txt`**: abaixo.
+
 ## Extensões do VS Code
 
-O `cleanup_wamp.bat` ajusta o VS Code para bater exatamente com `extensions.txt`: remove extensões fora da lista e instala as que faltam. Edite `extensions.txt` com um ID por linha. A limpeza remove extensões de IA e outras não permitidas durante a prova.
+O `cleanup_wamp.bat` ajusta o VS Code para bater exatamente com `extensions.txt`: remove extensões fora da lista e instala as que faltam. Edite `extensions.txt` com um ID por linha. A etapa é controlada pela chave `syncExtensions`. A limpeza remove extensões de IA e outras não permitidas durante a prova.
 
 ## Caminhos
 
@@ -200,7 +212,7 @@ O aplicativo remove valores herdados dessas variáveis de ambiente do processo f
 - **Somente laboratórios**: nunca execute em máquina pessoal.
 - **Teste antes**: valide em um PC de teste.
 - **Backup**: faça backup se necessário.
-- A limpeza apaga **todos** os projetos do www, inclusive os que não foram copiados, além de Documentos, Área de Trabalho, Downloads, Imagens, Vídeos e Músicas do usuário atual, perfil ALUNO, áreas públicas, bancos, extensões fora da lista e a lixeira.
+- A limpeza apaga **todos** os projetos do www, inclusive os que não foram copiados, além de as pastas de `cleanup-folders.txt`, perfil ALUNO, áreas públicas, bancos, extensões fora da lista e a lixeira.
 
 ## Requisitos
 
@@ -211,7 +223,7 @@ O aplicativo remove valores herdados dessas variáveis de ambiente do processo f
 
 ## Empacotamento
 
-A distribuição é uma pasta/ZIP portátil, sem instalador, contendo `Open-Session.cmd`, `native/` (apenas runtime), os scripts originais, `Read-Settings.ps1`, `Monitor.ps1`, `MONITOR.md`, `README.md`, `LICENSE`, `settings.example.json` e `extensions.txt`. O `settings.json` real nunca entra no pacote. Não há Node.js, Electron, pacote npm, servidor ou download em runtime.
+A distribuição é uma pasta/ZIP portátil, sem instalador, contendo `Open-Session.cmd`, `native/` (apenas runtime), os scripts originais, `Read-Settings.ps1`, `Monitor.ps1`, `MONITOR.md`, `README.md`, `LICENSE`, `settings.example.json`, `extensions.txt`, `cleanup-folders.txt` e `monitored-processes.txt`. O `settings.json` real nunca entra no pacote. Não há Node.js, Electron, pacote npm, servidor ou download em runtime.
 
 ## Licença
 
