@@ -1,8 +1,8 @@
-# WAMP Lab Setup Script
+# Zelador
 
-Automação para preparar computadores de laboratório para provas práticas de programação web.
+Automação para preparar e encerrar sessões de provas práticas em computadores de laboratório.
 
-Inclui **Sessão de prova**, um aplicativo desktop nativo, offline e sem instalação para Windows x64, feito em Windows PowerShell 5.1/WPF. Ele edita o `settings.json` e abre os mesmos scripts em um console separado. Os contratos dos `.bat` e do `Read-Settings.ps1` continuam os mesmos.
+Inclui o **Zelador**, um aplicativo desktop nativo, offline e sem instalação para Windows x64, feito em Windows PowerShell 5.1/WPF. Ele edita o `config/settings.json` e abre os scripts de `bin/` em um console separado.
 
 ## Propósito
 
@@ -101,7 +101,7 @@ Pendrive (E:\ ou F:\)
 
 ### Interface e confirmação
 
-- “Sessão de prova” no topo, faixa pine e ação principal verde. Em 760×535 a primeira configuração editável e a ação principal aparecem juntas; a lista longa de impacto fica em **Ver todos os efeitos**.
+- “Zelador” no topo, faixa pine e ação principal verde. Em 760×535 a primeira configuração editável e a ação principal aparecem juntas; a lista longa de impacto fica em **Ver todos os efeitos**.
 - Cada opção é um cartão com um interruptor. Campos de pasta e botões de lista (**Abrir extensions.txt**, **Abrir cleanup-folders.txt**, **Abrir monitored-processes.txt**) só ficam ativos quando a opção booleana que os usa está ligada; desligada, o bloco fica esmaecido.
 - A confirmação de limpeza é sempre exibida. Quando `copyProjectBack` é `false` e `cleanup` é `true`, o botão de encerrar só é liberado após marcar explicitamente que o projeto será apagado sem cópia. **Cancelar** é o foco/padrão.
 - O aplicativo não fecha durante a execução do workflow. Ao fechar, tenta salvar; se não conseguir, continua aberto para tentar de novo.

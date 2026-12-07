@@ -5,6 +5,8 @@ settings.json
 node_modules/
 dist/
 out/
+Zelador-win32-x64/
+Zelador-Windows-x64.zip
 SessaoDeProva-win32-x64/
 SessaoDeProva-Windows-x64.zip
 pre-test-native-Windows-x64.zip

@@ -698,7 +698,11 @@ function New-MainWindow {
   $document.LoadXml($xaml)
   $reader = New-Object System.Xml.XmlNodeReader $document
   $script:Window = [System.Windows.Markup.XamlReader]::Load($reader)
-  $script:Window.Title = 'Sessão de prova'
+  $script:Window.Title = 'Zelador'
+  $iconPath = Join-Path $PSScriptRoot 'zelador.png'
+  if (Test-Path -LiteralPath $iconPath -PathType Leaf) {
+    try { $script:Window.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create([Uri]::new($iconPath)) } catch {}
+  }
   $script:ProjectPathText = Get-Control 'ProjectPathText'
   $script:Notice = Get-Control 'Notice'
   $script:NoticeTitle = Get-Control 'NoticeTitle'
