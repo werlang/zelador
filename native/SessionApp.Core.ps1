@@ -444,7 +444,7 @@ function Get-SessionWorkflowIssues {
   }
   $source = ([string]$Values['sourceFolder']).Trim()
   if ($Mode -eq 'setup' -and $source -and ($source -match '[\\/]' -or $source.Contains('..'))) {
-    $issues.Add([pscustomobject]@{ Key='sourceFolder'; Message='O setup recusa separadores e ".." na pasta de origem da prova. Use apenas o nome da pasta ao lado dos scripts.' })
+    $issues.Add([pscustomobject]@{ Key='sourceFolder'; Message='O setup recusa separadores e ".." na pasta de origem da prova. Use apenas o nome da pasta na raiz do pendrive.' })
   }
   $destination = ([string]$Values['destinationFolder']).Trim()
   if ($Mode -eq 'finish' -and $Values['copyProjectBack'] -eq $true -and $destination -and $destination -match '[:*?<>|]') {

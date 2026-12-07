@@ -158,7 +158,8 @@ if not "%SOURCE_FOLDER%"=="%SOURCE_FOLDER:..=%" (
     exit /b 1
 )
 
-set "SOURCE_PATH=.\%SOURCE_FOLDER%"
+set "DISK=%~d0"
+set "SOURCE_PATH=%DISK%\%SOURCE_FOLDER%"
 set "PROJECT_DEST=%WORK_FOLDER%\%SOURCE_FOLDER%"
 
 if not exist "%SOURCE_PATH%" (
@@ -193,7 +194,7 @@ if not exist "%~dp0import_database.bat" (
 )
 
 set "IMPORT_DATABASE_NO_PAUSE=1"
-call "%~dp0import_database.bat" "%APP_ROOT%\%SOURCE_FOLDER%"
+call "%~dp0import_database.bat" "%SOURCE_PATH%"
 set "IMPORT_EXIT_CODE=%ERRORLEVEL%"
 set "IMPORT_DATABASE_NO_PAUSE="
 

@@ -45,7 +45,7 @@ Módulos opcionais: se `cleanup_wamp.bat`, `start_wamp.bat` ou `import_database.
 4. Edite a configuração na janela. Alterações são salvas automaticamente ao sair do campo, ao marcar uma opção ou após uma pequena pausa.
 5. Confirme o impacto. O console abre em uma janela separada e visível; o aplicativo acompanha somente o processo `cmd` e informa o código de saída observado.
 
-A pasta de origem da prova (`sourceFolder`) é relativa à raiz do Zelador (ao lado do `Zelador.exe`). No encerramento, a pasta de resultados é criada na raiz do pendrive: `<letra>:\<destinationFolder>\<projeto>`.
+A pasta de origem da prova (`sourceFolder`) é relativa à raiz do pendrive (`<letra>:\<sourceFolder>`), assim como a pasta de resultados no encerramento (`<letra>:\<destinationFolder>\<projeto>`).
 
 O aplicativo exige Windows x64 com Windows PowerShell 5.1. Não há instalador, servidor, pacote externo, fonte externa ou acesso à rede. O `bin\Zelador.cmd` usa o PowerShell do sistema em `%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe`.
 
@@ -149,7 +149,7 @@ O `setup_session.bat` e o `finish_session.bat` leem um `settings.json` opcional.
 | `cleanup` | boolean | `true` | setup, finish | Executa o `cleanup_wamp.bat`; somente as pastas listadas em `cleanup-folders.txt` são apagadas |
 | `syncExtensions` | boolean | `true` | setup, finish | Sincroniza as extensões do VS Code com `extensions.txt`, mesmo com `cleanup=false` |
 | `workFolder` | string | `C:\wamp64\www` | setup, finish | Pasta no computador onde o aluno fará a prova (ex.: `C:\wamp64\www`, `C:\provas`) |
-| `sourceFolder` | string | pergunta | setup, finish | Pasta de origem da prova, em caminho relativo à pasta dos scripts |
+| `sourceFolder` | string | pergunta | setup, finish | Pasta de origem da prova na raiz do pendrive |
 | `removeMacosJunk` | boolean | `true` | setup | Remove `.DS_Store`, `._*`, `.localized`, `.apdisk`, `.VolumeIcon.icns`, `.com.apple.timemachine.donotpresent` e as pastas `.Spotlight-V100`, `.Trashes`, `.fseventsd`, `.TemporaryItems`, `.AppleDouble`, `.DocumentRevisions-V100` da pasta de origem da prova antes de copiar |
 | `startWamp` | boolean | `true` | setup, finish | Inicia o WAMP |
 | `importDb` | boolean | `true` | setup | Importa o banco da prova |

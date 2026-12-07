@@ -457,7 +457,7 @@
          <TextBlock Text="Origem dos arquivos da prova, em caminho relativo à raiz do Zelador (ex.: public). Ativa se alguma opção da prova estiver ligada." Style="{StaticResource CardHint}"/>
         </StackPanel>
         <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0">
-         <TextBox x:Name="sourceFolderBox" Style="{StaticResource FieldBox}" Tag="Relativo aos scripts (vazio: pergunta)" AutomationProperties.Name="Pasta de origem da prova"/>
+         <TextBox x:Name="sourceFolderBox" Style="{StaticResource FieldBox}" Tag="Relativo à raiz do pendrive (vazio: pergunta)" AutomationProperties.Name="Pasta de origem da prova"/>
          <TextBlock x:Name="sourceFolderError" Style="{StaticResource FieldError}"/>
         </StackPanel>
        </Grid>
