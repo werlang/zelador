@@ -1,8 +1,10 @@
 @echo off
 setlocal
 
-REM Always run from this script folder (important when launched by double-click)
-cd /d "%~dp0"
+REM Always run from the Zelador root folder (parent of bin\)
+for %%I in ("%~dp0..") do set "APP_ROOT=%%~fI"
+set "CONFIG_DIR=%APP_ROOT%\config"
+cd /d "%APP_ROOT%"
 
 REM ========================================
 REM Finish Session Script
@@ -16,13 +18,13 @@ REM Load the optional settings.json: every setting present becomes a variable
 REM Done before delayed expansion is enabled, so a "!" in a value is kept
 REM ========================================
 set "SETTINGS_ERROR="
-if exist "%~dp0settings.json" (
+if exist "%CONFIG_DIR%\settings.json" (
     if not exist "%~dp0Read-Settings.ps1" (
-        echo ERROR: settings.json found but Read-Settings.ps1 is missing next to this script.
+        echo ERROR: settings.json found but Read-Settings.ps1 is missing in bin\.
         pause
         exit /b 1
     )
-    for /f "usebackq tokens=1* delims==" %%A in (`powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0Read-Settings.ps1" -Path "%~dp0settings.json"`) do set "%%A=%%B"
+    for /f "usebackq tokens=1* delims==" %%A in (`powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0Read-Settings.ps1" -Path "%CONFIG_DIR%\settings.json"`) do set "%%A=%%B"
 )
 if defined SETTINGS_ERROR (
     echo ERROR: Invalid settings.json. Fix it and run again.
@@ -131,7 +133,7 @@ if not "%CFG_MONITOR_DRIVE%"=="0" set "MONITOR_ON=1"
 if not defined MONITOR_ON goto :after_monitor
 if not exist "%~dp0Monitor.ps1" goto :after_monitor
 
-set "LOG_DIR=%~dp0"
+set "LOG_DIR=%APP_ROOT%"
 if not "%CFG_COPY_BACK%"=="0" set "LOG_DIR=%DEST%"
 pushd "%LOG_DIR%"
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0Monitor.ps1" -Shutdown

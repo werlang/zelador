@@ -14,86 +14,78 @@ O script prepara os computadores do laboratório antes da prova: limpa arquivos 
 
 ## Scripts e arquivos
 
-- **`Open-Session.cmd`**: launcher do aplicativo nativo. Não instala nada.
-- **`native/SessionApp.ps1`**: aplicativo WPF, janela, confirmação e controle do workflow.
-- **`native/SessionApp.Core.ps1`**: leitura/gravação estrita do settings, impacto, ambiente e planos de execução.
-- **`native/App.xaml`**: interface.
-- **`setup_session.bat`**: setup principal. Lê o `settings.json` opcional e executa somente as operações habilitadas: cleanup, WAMP, banco, cópia, monitor e VS Code.
-- **`cleanup_wamp.bat`**: limpeza isolada (etapas 1 a 7).
-- **`import_database.bat`**: importa ou remove o banco da prova.
-- **`start_wamp.bat`**: inicia o WAMP e espera o MySQL.
-- **`finish_session.bat`**: copia o projeto de volta, encerra o monitor e roda a limpeza.
-- **`settings.json`** (opcional) e **`Read-Settings.ps1`**: configuração.
-- **`Monitor.ps1`** e **`MONITOR.md`**: monitor de processos (LLMs por padrão) e dispositivos.
-- **`cleanup-folders.txt`**, **`extensions.txt`** e **`monitored-processes.txt`**: listas editáveis, uma entrada por linha (`#` comenta). Pastas limpas, extensões do VS Code permitidas e processos monitorados. O aplicativo tem um botão para abrir cada uma.
+- **`Zelador.cmd`**: executável/launcher do aplicativo nativo na raiz. Não instala nada.
+- **`native/`**: aplicativo WPF (`SessionApp.ps1`, `SessionApp.Core.ps1`, `App.xaml`, `zelador.png`).
+- **`bin/`**: scripts de automação (`setup_session.bat`, `finish_session.bat`, `cleanup_wamp.bat`, `import_database.bat`, `start_wamp.bat`, `Read-Settings.ps1`, `Monitor.ps1`, `MONITOR.md`).
+- **`config/`**: arquivos de configuração (`settings.json` opcional, `settings.example.json`, `cleanup-folders.txt`, `extensions.txt`, `monitored-processes.txt`). O aplicativo tem um botão para abrir cada lista.
 
 Módulos opcionais: se `cleanup_wamp.bat`, `start_wamp.bat` ou `import_database.bat` não existir, o setup avisa e pula a etapa (o `import_database.bat` precisa do `start_wamp.bat`). Um módulo presente que falha no setup interrompe o workflow. No cleanup, falha ao remover um banco é aviso; a limpeza de arquivos continua. O `settings.json` só pode existir junto com o `Read-Settings.ps1`.
 
 | Etapa | Script | Ação |
 |-------|--------|------|
-| 1 | cleanup | Limpa as pastas de `cleanup-folders.txt` |
-| 2 | cleanup | Limpa áreas públicas "ALUNO" |
-| 3 | cleanup | Limpa o perfil do usuário ALUNO |
-| 4 | cleanup | Remove os bancos dos projetos do www |
-| 5 | cleanup | Limpa a pasta www |
-| 6 | cleanup | Sincroniza extensões do VS Code (também roda sozinho com `cleanup=false` e `syncExtensions=true`) |
-| 7 | cleanup | Esvazia a lixeira |
-| 8 | setup | Inicia o WAMP |
-| 9 | setup | Remove metadados do macOS, importa o banco e copia a prova |
-| 10 | setup | Inicia o monitor |
-| 11 | setup | Abre o VS Code |
-| 12 | finish | Copia o projeto de volta para o pendrive |
-| 13 | finish | Encerra o monitor e grava o log |
-| 14 | finish | Limpa o computador |
+| 1 | cleanup | Remove os bancos dos projetos na pasta de trabalho (`workFolder`) |
+| 2 | cleanup | Limpa somente as pastas listadas em `cleanup-folders.txt` (WAMP, usuário atual, pastas públicas e perfil) |
+| 3 | cleanup | Sincroniza extensões do VS Code (também roda sozinho com `cleanup=false` e `syncExtensions=true`) |
+| 4 | cleanup | Esvazia a lixeira |
+| 5 | setup | Inicia o WAMP |
+| 6 | setup | Remove metadados do macOS, importa o banco e copia a prova para `workFolder` |
+| 7 | setup | Inicia o monitor |
+| 8 | setup | Abre o VS Code |
+| 9 | finish | Copia o projeto de volta para o pendrive |
+| 10 | finish | Encerra o monitor e grava o log |
+| 11 | finish | Limpa o computador |
 
 ## Como usar
 
-### Aplicativo Sessão de prova (recomendado)
+### Aplicativo Zelador (recomendado)
 
-1. Copie para a raiz do pendrive: `Open-Session.cmd`, a pasta `native/`, os scripts `.bat`, `Read-Settings.ps1`, `Monitor.ps1`, `extensions.txt`, `cleanup-folders.txt`, `monitored-processes.txt`, `README.md`, `MONITOR.md` e, se usar, `settings.json`.
-2. Dê duplo clique em `Open-Session.cmd`.
+1. Copie para a raiz do pendrive: `Zelador.cmd` e as pastas `native/`, `bin/` e `config/`.
+2. Dê duplo clique em `Zelador.cmd`.
 3. Escolha **Preparar sessão** ou **Encerrar sessão**.
 4. Edite a configuração na janela. Alterações são salvas automaticamente ao sair do campo, ao marcar uma opção ou após uma pequena pausa.
 5. Confirme o impacto. O console abre em uma janela separada e visível; o aplicativo acompanha somente o processo `cmd` e informa o código de saída observado.
 
-A pasta da prova (`sourceFolder`) fica ao lado do `Open-Session.cmd` e dos scripts, na raiz do pendrive. No encerramento, a pasta de resultados é criada na raiz do pendrive: `<letra>:\<destinationFolder>\<projeto>`.
+A pasta de origem da prova (`sourceFolder`) é relativa à raiz do Zelador (ao lado do `Zelador.cmd`). No encerramento, a pasta de resultados é criada na raiz do pendrive: `<letra>:\<destinationFolder>\<projeto>`.
 
-O aplicativo exige Windows x64 com Windows PowerShell 5.1. Não há instalador, servidor, pacote externo, fonte externa ou acesso à rede. O `Open-Session.cmd` usa o PowerShell do sistema em `%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe`.
+O aplicativo exige Windows x64 com Windows PowerShell 5.1. Não há instalador, servidor, pacote externo, fonte externa ou acesso à rede. O `Zelador.cmd` usa o PowerShell do sistema em `%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe`.
 
 ### Execução manual
 
 1. Remova o cabo de rede.
 2. Insira o pendrive.
-3. Execute `setup_session.bat` (ou use o aplicativo).
+3. Execute `bin\setup_session.bat` (ou use o aplicativo).
 4. Digite a pasta da prova quando solicitado, se `sourceFolder` não estiver definido.
 5. Aguarde a conclusão.
 
 ### Só limpar
 
-Execute `cleanup_wamp.bat`. Ele faz as etapas 1 a 7 e não pede pasta.
+Execute `bin\cleanup_wamp.bat`. Ele limpa apenas as pastas de `config\cleanup-folders.txt`, remove bancos, sincroniza extensões e esvazia a lixeira.
 
 ### Estrutura do pendrive
 
 ```
 Pendrive (E:\ ou F:\)
-├── Open-Session.cmd
+├── Zelador.cmd
 ├── native/
 │   ├── SessionApp.ps1
 │   ├── SessionApp.Core.ps1
-│   └── App.xaml
-├── setup_session.bat
-├── finish_session.bat
-├── cleanup_wamp.bat
-├── import_database.bat
-├── start_wamp.bat
-├── Monitor.ps1
-├── MONITOR.md
-├── Read-Settings.ps1
-├── settings.json             opcional
-├── settings.example.json
-├── extensions.txt
-├── cleanup-folders.txt
-├── monitored-processes.txt
+│   ├── App.xaml
+│   └── zelador.png
+├── bin/
+│   ├── setup_session.bat
+│   ├── finish_session.bat
+│   ├── cleanup_wamp.bat
+│   ├── import_database.bat
+│   ├── start_wamp.bat
+│   ├── Monitor.ps1
+│   ├── MONITOR.md
+│   └── Read-Settings.ps1
+├── config/
+│   ├── settings.json             opcional
+│   ├── settings.example.json
+│   ├── extensions.txt
+│   ├── cleanup-folders.txt
+│   └── monitored-processes.txt
 └── prova-php-01/
 ```
 
@@ -199,10 +191,8 @@ O `cleanup_wamp.bat` ajusta o VS Code para bater exatamente com `extensions.txt`
 
 | Variável | Caminho | Descrição |
 |----------|---------|-----------|
-| `WAMP_WWW` | `C:\wamp64\www` | Raiz do servidor web |
-| `ALUNO_PROFILE` | `C:\Users\aluno` | Perfil padrão dos alunos |
-| `DOC_PATH` | `D:\Documentos\aluno` | Pasta pública PT-BR |
-| `DOCS_PATH` | `D:\Documents\aluno` | Pasta pública EN |
+| `WORK_FOLDER` | `C:\wamp64\www` | Pasta de trabalho onde o aluno faz a prova (também aceita `WAMP_WWW` por compatibilidade) |
+| `USER_PROFILE_ROOT` | `%USERPROFILE%` | Perfil do usuário atual, usado nas entradas de `cleanup-folders.txt` |
 
 O aplicativo remove valores herdados dessas variáveis de ambiente do processo filho, para que a limpeza use os padrões divulgados na confirmação. `MYSQL_PASS`, `MYSQL_START_TIMEOUT` e `WAMP_ADMIN_USER` continuam disponíveis.
 

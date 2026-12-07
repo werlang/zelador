@@ -1,8 +1,10 @@
 @echo off
 setlocal
 
-REM Always run from this script folder (important when launched by double-click)
-cd /d "%~dp0"
+REM Always run from the Zelador root folder (parent of bin\)
+for %%I in ("%~dp0..") do set "APP_ROOT=%%~fI"
+set "CONFIG_DIR=%APP_ROOT%\config"
+cd /d "%APP_ROOT%"
 
 REM ========================================
 REM Session Setup Script
@@ -15,13 +17,13 @@ REM ========================================
 REM Load the optional settings.json: every setting present becomes a variable
 REM ========================================
 set "SETTINGS_ERROR="
-if exist "%~dp0settings.json" (
+if exist "%CONFIG_DIR%\settings.json" (
     if not exist "%~dp0Read-Settings.ps1" (
-        echo ERROR: settings.json found but Read-Settings.ps1 is missing next to this script.
+        echo ERROR: settings.json found but Read-Settings.ps1 is missing in bin\.
         pause
         exit /b 1
     )
-    for /f "usebackq tokens=1* delims==" %%A in (`powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0Read-Settings.ps1" -Path "%~dp0settings.json"`) do set "%%A=%%B"
+    for /f "usebackq tokens=1* delims==" %%A in (`powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0Read-Settings.ps1" -Path "%CONFIG_DIR%\settings.json"`) do set "%%A=%%B"
 )
 if defined SETTINGS_ERROR (
     echo ERROR: Invalid settings.json. Fix it and run again.
@@ -191,7 +193,7 @@ if not exist "%~dp0import_database.bat" (
 )
 
 set "IMPORT_DATABASE_NO_PAUSE=1"
-call "%~dp0import_database.bat" "%~dp0%SOURCE_FOLDER%"
+call "%~dp0import_database.bat" "%APP_ROOT%\%SOURCE_FOLDER%"
 set "IMPORT_EXIT_CODE=%ERRORLEVEL%"
 set "IMPORT_DATABASE_NO_PAUSE="
 
@@ -253,7 +255,7 @@ REM Monitor.ps1 options: the setup drive is whitelisted only when devices are mo
 set "MONITOR_ARGS=-SetupDrive %~d0"
 if "%CFG_MONITOR_DRIVE%"=="0" set "MONITOR_ARGS=-NoDevices"
 if "%CFG_MONITOR_PROCESSES%"=="0" set "MONITOR_ARGS=%MONITOR_ARGS% -NoLlm"
-if not "%CFG_MONITOR_PROCESSES%"=="0" if exist "%~dp0monitored-processes.txt" set "MONITOR_ARGS=%MONITOR_ARGS% -ProcessesFile "%~dp0monitored-processes.txt""
+if not "%CFG_MONITOR_PROCESSES%"=="0" if exist "%CONFIG_DIR%\monitored-processes.txt" set "MONITOR_ARGS=%MONITOR_ARGS% -ProcessesFile "%CONFIG_DIR%\monitored-processes.txt""
 
 :start_monitor
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0Monitor.ps1" %MONITOR_ARGS%

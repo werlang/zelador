@@ -44,7 +44,7 @@ function Get-Mode {
 }
 function Get-ScriptMissing {
   $name = if ((Get-Mode) -eq 'setup') { 'setup_session.bat' } else { 'finish_session.bat' }
-  -not (Test-Path -LiteralPath (Join-Path $script:AppRoot $name) -PathType Leaf)
+  -not (Test-Path -LiteralPath (Join-Path (Join-Path $script:AppRoot 'bin') $name) -PathType Leaf)
 }
 function Set-SaveState {
   param([string]$Text, [string]$Kind = '')
@@ -111,9 +111,10 @@ function Update-Dependencies {
 # Opens one of the editable list files (extensions, folders, processes) in Notepad.
 function Open-ListFile {
   param([string]$Name)
-  $path = Join-Path $script:AppRoot $Name
+  $configDir = Join-Path $script:AppRoot 'config'
+  $path = Join-Path $configDir $Name
   if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
-    Set-Banner 'warning' 'Arquivo não encontrado' "$Name não está em $script:AppRoot."
+    Set-Banner 'warning' 'Arquivo não encontrado' "$Name não está em $configDir."
     return
   }
   try { Start-Process -FilePath 'notepad.exe' -ArgumentList ('"' + $path + '"') }
@@ -308,7 +309,7 @@ function Save-Settings {
     }
 }
 function Load-Settings {
-  $path = Join-Path $script:AppRoot 'settings.json'
+  $path = Get-SessionSettingsPath $script:AppRoot
   $script:State = Read-SessionSettings $path
   $script:Revision = $script:State.Revision
   $script:Dirty = $false
@@ -512,7 +513,7 @@ function Start-Workflow {
   Update-Action
   try {
     if (-not (Save-Settings)) { return }
-    $state = Read-SessionSettings (Join-Path $script:AppRoot 'settings.json')
+    $state = Read-SessionSettings (Get-SessionSettingsPath $script:AppRoot)
     if (-not $state.IsValid) {
       Set-Banner 'error' 'settings.json inválido' 'Corrija o arquivo e recarregue.' $false $true
       return
@@ -543,13 +544,13 @@ function Start-Workflow {
         Set-Banner 'error' 'Arquivo apareceu durante a confirmação' 'O settings.json foi criado por outro programa. Nada foi iniciado; recarregue e confirme novamente.' $false $true
         return
       }
-      $state = Read-SessionSettings (Join-Path $script:AppRoot 'settings.json')
+      $state = Read-SessionSettings (Get-SessionSettingsPath $script:AppRoot)
       if ($state.Revision -cne $created.Revision -or (Get-SessionBehaviorSignature $state.Values) -cne $preSignature) {
         Set-Banner 'error' 'Arquivo mudou durante a confirmação' 'O settings.json não corresponde ao que foi confirmado. Nada foi iniciado.' $false $true
         return
       }
     }
-    $mutex = New-Object -TypeName System.Threading.Mutex -ArgumentList @($false, 'Local\SessaoDeProva.Native')
+    $mutex = New-Object -TypeName System.Threading.Mutex -ArgumentList @($false, 'Local\Zelador.Native')
     $acquired = $false
     try { $acquired = $mutex.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $acquired = $true }
     if (-not $acquired) {
@@ -559,14 +560,14 @@ function Start-Workflow {
     }
     $script:Mutex = $mutex
     $script:MutexHeld = $true
-    $lock = Open-SessionSettingsLock (Join-Path $script:AppRoot 'settings.json')
+    $lock = Open-SessionSettingsLock (Get-SessionSettingsPath $script:AppRoot)
     if (-not $lock.Ok) {
       Release-WorkflowResources
       Set-Banner 'error' 'Não foi possível proteger o settings.json' $lock.Message
       return
     }
     $script:SettingsLock = $lock.Stream
-    $locked = Read-SessionSettings (Join-Path $script:AppRoot 'settings.json')
+    $locked = Read-SessionSettings (Get-SessionSettingsPath $script:AppRoot)
     if (-not (Test-SessionConfirmedSettings -State $locked -ExpectedRevision $state.Revision -ExpectedSignature $preSignature)) {
       Release-WorkflowResources
       Set-Banner 'error' 'Arquivo alterado antes da execução' 'O settings.json mudou depois da confirmação. Nada foi iniciado.' $false $true
@@ -740,7 +741,7 @@ function New-MainWindow {
   $script:BrushOnPine = $script:Window.FindResource('OnPine')
   $script:BrushOnPineMuted = $script:Window.FindResource('OnPineMuted')
   $map = @{
-    cleanup = 'cleanupCheck'; wampFolder = 'wampFolderBox'; sourceFolder = 'sourceFolderBox'
+    cleanup = 'cleanupCheck'; workFolder = 'workFolderBox'; sourceFolder = 'sourceFolderBox'
     removeMacosJunk = 'removeMacosJunkCheck'; startWamp = 'startWampCheck'; importDb = 'importDbCheck'
     dbFile = 'dbFileBox'; copyProject = 'copyProjectCheck'; monitorProcesses = 'monitorProcessesCheck'
     syncExtensions = 'syncExtensionsCheck'; monitorExternalDrive = 'monitorExternalDriveCheck'

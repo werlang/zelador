@@ -1,7 +1,7 @@
 # Plain assertion tests for Read-Settings.ps1 (settings.json validation and env mapping).
 # Run:  powershell -NoProfile -File tests\Read-Settings.Tests.ps1   (exit code 0 = all passed)
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot '..\Read-Settings.ps1')
+. (Join-Path $PSScriptRoot '..\bin\Read-Settings.ps1')
 
 $script:failures = 0
 function Assert-True {

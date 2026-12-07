@@ -1,17 +1,17 @@
 ﻿$ErrorActionPreference = 'Stop'
 $script:NativeRoot = $PSScriptRoot
 $script:ProjectRoot = Split-Path -Parent $script:NativeRoot
-. (Join-Path $script:ProjectRoot 'Read-Settings.ps1')
+. (Join-Path (Join-Path $script:ProjectRoot 'bin') 'Read-Settings.ps1')
 $script:UiSettings = @(
   [pscustomobject]@{ Key='cleanup'; Kind='boolean'; Default=$true; Group='machine'; Env=$SettingDefinitions['cleanup'].Env; Label='Limpar o computador' },
   [pscustomobject]@{ Key='syncExtensions'; Kind='boolean'; Default=$true; Group='machine'; Env=$SettingDefinitions['syncExtensions'].Env; Label='Sincronizar extensões do VS Code' },
-  [pscustomobject]@{ Key='wampFolder'; Kind='string'; Default=''; Group='machine'; Env=$SettingDefinitions['wampFolder'].Env; Label='Pasta do WAMP (www)' },
-  [pscustomobject]@{ Key='sourceFolder'; Kind='string'; Default=''; Group='project'; Env=$SettingDefinitions['sourceFolder'].Env; Label='Pasta da prova' },
+  [pscustomobject]@{ Key='workFolder'; Kind='string'; Default=''; Group='machine'; Env=$SettingDefinitions['workFolder'].Env; Label='Pasta de trabalho do aluno' },
+  [pscustomobject]@{ Key='sourceFolder'; Kind='string'; Default=''; Group='project'; Env=$SettingDefinitions['sourceFolder'].Env; Label='Pasta de origem da prova' },
   [pscustomobject]@{ Key='removeMacosJunk'; Kind='boolean'; Default=$true; Group='project'; Env=$SettingDefinitions['removeMacosJunk'].Env; Label='Remover metadados do macOS' },
   [pscustomobject]@{ Key='startWamp'; Kind='boolean'; Default=$true; Group='machine'; Env=$SettingDefinitions['startWamp'].Env; Label='Iniciar o WAMP' },
   [pscustomobject]@{ Key='importDb'; Kind='boolean'; Default=$true; Group='project'; Env=$SettingDefinitions['importDb'].Env; Label='Importar o banco da prova' },
   [pscustomobject]@{ Key='dbFile'; Kind='string'; Default=''; Group='project'; Env=$SettingDefinitions['dbFile'].Env; Label='Arquivo .sql' },
-  [pscustomobject]@{ Key='copyProject'; Kind='boolean'; Default=$true; Group='project'; Env=$SettingDefinitions['copyProject'].Env; Label='Copiar a prova para o WAMP' },
+  [pscustomobject]@{ Key='copyProject'; Kind='boolean'; Default=$true; Group='project'; Env=$SettingDefinitions['copyProject'].Env; Label='Copiar a prova para a pasta do aluno' },
   [pscustomobject]@{ Key='monitorProcesses'; Kind='boolean'; Default=$true; Group='monitor'; Env=$SettingDefinitions['monitorProcesses'].Env; Label='Monitorar processos' },
   [pscustomobject]@{ Key='monitorExternalDrive'; Kind='boolean'; Default=$true; Group='monitor'; Env=$SettingDefinitions['monitorExternalDrive'].Env; Label='Registrar dispositivos externos' },
   [pscustomobject]@{ Key='openInVscode'; Kind='boolean'; Default=$true; Group='project'; Env=$SettingDefinitions['openInVscode'].Env; Label='Abrir o projeto no VS Code' },
@@ -538,9 +538,15 @@ function Get-SessionBehaviorSignature {
   }
   ConvertTo-Json -InputObject $ordered -Compress
 }
+function Get-SessionSettingsPath {
+  param([string]$ProjectRoot)
+  Join-Path (Join-Path $ProjectRoot 'config') 'settings.json'
+}
 function Save-SessionSettings {
   param([string]$ProjectRoot, $Values, [string]$ExpectedRevision, [scriptblock]$ReplaceFile = $null)
-  $path = Join-Path $ProjectRoot 'settings.json'
+  $configDir = Join-Path $ProjectRoot 'config'
+  if (-not [IO.Directory]::Exists($configDir)) { [IO.Directory]::CreateDirectory($configDir) | Out-Null }
+  $path = Get-SessionSettingsPath $ProjectRoot
   $current = Read-SessionSettings $path
   if (-not $current.IsValid) {
     return [pscustomobject]@{ Ok=$false; Code='INVALID_SETTINGS'; Message='O settings.json atual é inválido e não será sobrescrito.'; State=$current; RecoveryPath=$null; ChangedKeys=@() }
@@ -558,8 +564,8 @@ function Save-SessionSettings {
   $body = [System.Text.UTF8Encoding]::new($current.HasBom).GetBytes($built.Text)
   if ($current.HasBom) { $bytes = [byte[]](@(0xEF,0xBB,0xBF) + $body) } else { $bytes = $body }
   $newRevision = Get-SessionHashBytes $bytes
-  $temp = Join-Path $ProjectRoot ('.settings.json.' + [guid]::NewGuid().ToString('N') + '.tmp')
-  $backup = Join-Path $ProjectRoot ('.settings.json.' + [guid]::NewGuid().ToString('N') + '.bak')
+  $temp = Join-Path $configDir ('.settings.json.' + [guid]::NewGuid().ToString('N') + '.tmp')
+  $backup = Join-Path $configDir ('.settings.json.' + [guid]::NewGuid().ToString('N') + '.bak')
   $keepBackup = $false
   try {
     $stream = [IO.File]::Open($temp, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
@@ -617,11 +623,13 @@ function Save-SessionSettings {
 }
 function New-SessionEmptySettingsFile {
   param([string]$ProjectRoot)
-  $path = Join-Path $ProjectRoot 'settings.json'
+  $configDir = Join-Path $ProjectRoot 'config'
+  if (-not [IO.Directory]::Exists($configDir)) { [IO.Directory]::CreateDirectory($configDir) | Out-Null }
+  $path = Get-SessionSettingsPath $ProjectRoot
   if ([IO.File]::Exists($path)) {
     return [pscustomobject]@{ Ok=$true; Created=$false; Revision=(Get-SessionFileFingerprint $path); Message='settings.json já existe.' }
   }
-  $temp = Join-Path $ProjectRoot ('.settings.json.' + [guid]::NewGuid().ToString('N') + '.tmp')
+  $temp = Join-Path $configDir ('.settings.json.' + [guid]::NewGuid().ToString('N') + '.tmp')
   try {
     $bytes = [System.Text.UTF8Encoding]::new($false).GetBytes("{`n}`n")
     [IO.File]::WriteAllBytes($temp, $bytes)
@@ -667,9 +675,9 @@ function Get-SessionLaunchPlan {
   if ($Mode -ne 'setup' -and $Mode -ne 'finish') { return [pscustomobject]@{ Ok=$false; Code='INVALID_MODE'; Message='Modo inválido.' } }
   if ($Platform -ne 'win32') { return [pscustomobject]@{ Ok=$false; Code='WINDOWS_ONLY'; Message='A execução do workflow está disponível apenas no Windows.' } }
   $scriptName = if ($Mode -eq 'setup') { 'setup_session.bat' } else { 'finish_session.bat' }
-  $scriptPath = Join-Path $ProjectRoot $scriptName
+  $scriptPath = Join-Path (Join-Path $ProjectRoot 'bin') $scriptName
   if (-not (Test-Path -LiteralPath $scriptPath -PathType Leaf)) {
-    return [pscustomobject]@{ Ok=$false; Code='SCRIPT_MISSING'; Message="$scriptName não foi encontrado na pasta do projeto."; ScriptPath=$scriptPath }
+    return [pscustomobject]@{ Ok=$false; Code='SCRIPT_MISSING'; Message="$scriptName não foi encontrado em bin\."; ScriptPath=$scriptPath }
   }
   $cmd = ($SystemRoot.TrimEnd('\') + '\System32\cmd.exe')
   [pscustomobject]@{
@@ -679,7 +687,7 @@ function Get-SessionLaunchPlan {
     ScriptName=$scriptName
     ScriptPath=$scriptPath
     FileName=$cmd
-    Arguments=@('/d','/c',('.\' + $scriptName))
+    Arguments=@('/d','/c',('.\bin\' + $scriptName))
     WorkingDirectory=$ProjectRoot
   }
 }
@@ -716,7 +724,7 @@ function Get-SessionChildEnvironment {
 function New-SessionCaptureEvidence {
   param([string]$FixtureRoot, [string]$CaptureBase)
   if (-not (Test-Path -LiteralPath $FixtureRoot -PathType Container)) { throw "FixtureRoot não existe: $FixtureRoot" }
-  $path = Join-Path $FixtureRoot 'settings.json'
+  $path = Get-SessionSettingsPath $FixtureRoot
   if (-not [IO.File]::Exists($path)) {
     $created = New-SessionEmptySettingsFile $FixtureRoot
     if (-not $created.Ok) { throw $created.Message }

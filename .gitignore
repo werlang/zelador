@@ -1,7 +1,7 @@
 .DS_Store
-settings.json
-.settings.json.*.tmp
-.settings.json.*.bak
+config/settings.json
+config/.settings.json.*.tmp
+config/.settings.json.*.bak
 node_modules/
 dist/
 out/

@@ -1,7 +1,7 @@
 # Plain assertion tests for the pure logic of Monitor.ps1 (rules and lifetime tracking).
 # Run:  powershell -NoProfile -File tests\Monitor.Tests.ps1   (exit code 0 = all passed)
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot '..\Monitor.ps1')
+. (Join-Path $PSScriptRoot '..\bin\Monitor.ps1')
 
 $script:failures = 0
 function Assert-True {

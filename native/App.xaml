@@ -433,16 +433,16 @@
        </Grid>
       </Border>
 
-      <Border x:Name="wampFolderDetail" Style="{StaticResource DependentCard}">
+      <Border x:Name="workFolderDetail" Style="{StaticResource DependentCard}">
        <Grid>
         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="260"/></Grid.ColumnDefinitions>
         <StackPanel VerticalAlignment="Center">
-         <TextBlock Text="Pasta do WAMP (www)" Style="{StaticResource CardTitle}"/>
-         <TextBlock Text="Usada ao limpar e ao copiar projetos. Ativa se alguma dessas opções estiver ligada." Style="{StaticResource CardHint}"/>
+         <TextBlock Text="Pasta de trabalho do aluno" Style="{StaticResource CardTitle}"/>
+         <TextBlock Text="Pasta no computador onde o aluno fará a prova (ex.: C:\wamp64\www ou C:\provas). Ativa ao copiar, recolher ou limpar bancos." Style="{StaticResource CardHint}"/>
         </StackPanel>
         <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0">
-         <TextBox x:Name="wampFolderBox" Style="{StaticResource FieldBox}" Tag="Padrão: C:\wamp64\www" AutomationProperties.Name="Pasta do WAMP (www)"/>
-         <TextBlock x:Name="wampFolderError" Style="{StaticResource FieldError}"/>
+         <TextBox x:Name="workFolderBox" Style="{StaticResource FieldBox}" Tag="Padrão: C:\wamp64\www" AutomationProperties.Name="Pasta de trabalho do aluno"/>
+         <TextBlock x:Name="workFolderError" Style="{StaticResource FieldError}"/>
         </StackPanel>
        </Grid>
       </Border>
@@ -453,11 +453,11 @@
        <Grid>
         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="260"/></Grid.ColumnDefinitions>
         <StackPanel VerticalAlignment="Center">
-         <TextBlock Text="Pasta da prova" Style="{StaticResource CardTitle}"/>
-         <TextBlock Text="Fica ao lado dos scripts. Ativa se alguma opção que usa a prova estiver ligada." Style="{StaticResource CardHint}"/>
+         <TextBlock Text="Pasta de origem da prova" Style="{StaticResource CardTitle}"/>
+         <TextBlock Text="Origem dos arquivos da prova, em caminho relativo à raiz do Zelador (ex.: public). Ativa se alguma opção da prova estiver ligada." Style="{StaticResource CardHint}"/>
         </StackPanel>
         <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0">
-         <TextBox x:Name="sourceFolderBox" Style="{StaticResource FieldBox}" Tag="Vazio: o console pergunta" AutomationProperties.Name="Pasta da prova"/>
+         <TextBox x:Name="sourceFolderBox" Style="{StaticResource FieldBox}" Tag="Relativo aos scripts (vazio: pergunta)" AutomationProperties.Name="Pasta de origem da prova"/>
          <TextBlock x:Name="sourceFolderError" Style="{StaticResource FieldError}"/>
         </StackPanel>
        </Grid>
@@ -517,7 +517,7 @@
         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
         <StackPanel>
          <TextBlock Text="Abrir o projeto no VS Code" Style="{StaticResource CardTitle}"/>
-         <TextBlock Text="Só abre quando a cópia para o WAMP está ligada." Style="{StaticResource CardHint}"/>
+         <TextBlock Text="Só abre quando a cópia para a pasta do aluno está ligada." Style="{StaticResource CardHint}"/>
         </StackPanel>
         <CheckBox x:Name="openInVscodeCheck" Grid.Column="1" Style="{StaticResource SwitchToggle}" AutomationProperties.Name="Abrir o projeto no VS Code"/>
        </Grid>

@@ -25,15 +25,15 @@ function Remove-Fixture {
 }
 function Write-FixtureText {
     param([string]$Root, [string]$Text)
-    [IO.File]::WriteAllText((Join-Path $Root 'settings.json'), $Text, [System.Text.UTF8Encoding]::new($false))
+    $cfg = Join-Path $Root 'config'; if (-not [IO.Directory]::Exists($cfg)) { [IO.Directory]::CreateDirectory($cfg) | Out-Null }; [IO.File]::WriteAllText((Get-SessionSettingsPath $Root), $Text, [System.Text.UTF8Encoding]::new($false))
 }
 function Read-FixtureText {
     param([string]$Root)
-    [IO.File]::ReadAllText((Join-Path $Root 'settings.json'), [System.Text.UTF8Encoding]::new($false))
+    [IO.File]::ReadAllText((Get-SessionSettingsPath $Root), [System.Text.UTF8Encoding]::new($false))
 }
 function Get-Residue {
     param([string]$Root)
-    @([IO.Directory]::GetFiles($Root) | ForEach-Object { [IO.Path]::GetFileName($_) } | Where-Object { $_ -like '.settings.json.*' })
+    @([IO.Directory]::GetFiles((Join-Path $Root 'config')) | ForEach-Object { [IO.Path]::GetFileName($_) } | Where-Object { $_ -like '.settings.json.*' })
 }
 
 # --- definitions and defaults ---
@@ -66,7 +66,7 @@ $root = New-Fixture
 try {
     $bad = '{"cleanup":false,}'
     Write-FixtureText $root $bad
-    $state = Read-SessionSettings (Join-Path $root 'settings.json')
+    $state = Read-SessionSettings (Get-SessionSettingsPath $root)
     Assert-True (-not $state.IsValid) 'invalid trailing comma rejected by reader'
     $save = Save-SessionSettings $root (Get-SessionDefaults) $state.Revision
     Assert-Equal $save.Code 'INVALID_SETTINGS' 'invalid file is never overwritten'
@@ -78,7 +78,7 @@ $root = New-Fixture
 try {
     $original = '{"cleanup":true,"importDb":null,"future":{"thing":1,"text":"ok"},"sourceFolder":"PROVA"}'
     Write-FixtureText $root $original
-    $state = Read-SessionSettings (Join-Path $root 'settings.json')
+    $state = Read-SessionSettings (Get-SessionSettingsPath $root)
     Assert-True ($state.IsValid -and $state.Values['sourceFolder'] -eq 'PROVA') 'valid nested unknown and case preserved'
     $values = @{}
     foreach ($setting in $script:UiSettings) { $values[$setting.Key] = $state.Values[$setting.Key] }
@@ -97,7 +97,7 @@ try {
 $root = New-Fixture
 try {
     Write-FixtureText $root '{"sourceFolder":"PROVA"}'
-    $state = Read-SessionSettings (Join-Path $root 'settings.json')
+    $state = Read-SessionSettings (Get-SessionSettingsPath $root)
     $values = @{}
     foreach ($setting in $script:UiSettings) { $values[$setting.Key] = $state.Values[$setting.Key] }
     $values['sourceFolder'] = 'PROVA'
@@ -111,7 +111,7 @@ try {
 # --- missing save and empty creation ---
 $root = New-Fixture
 try {
-    $state = Read-SessionSettings (Join-Path $root 'settings.json')
+    $state = Read-SessionSettings (Get-SessionSettingsPath $root)
     $values = Get-SessionDefaults
     $values['cleanup'] = $false
     $save = Save-SessionSettings $root $values $state.Revision
@@ -124,7 +124,7 @@ $root = New-Fixture
 try {
     $created = New-SessionEmptySettingsFile $root
     Assert-True ($created.Created -eq $true -and $created.Revision) 'empty create returns exclusive published revision'
-    $state = Read-SessionSettings (Join-Path $root 'settings.json')
+    $state = Read-SessionSettings (Get-SessionSettingsPath $root)
     Assert-Equal $state.Revision $created.Revision 'empty create revision matches readback'
     $second = New-SessionEmptySettingsFile $root
     Assert-True ($second.Created -eq $false) 'existing file is never replaced by empty create'
@@ -146,7 +146,7 @@ try {
     $original = '{"cleanup":true}'
     $external = '{"cleanup":true,"external":"B"}'
     Write-FixtureText $root $original
-    $state = Read-SessionSettings (Join-Path $root 'settings.json')
+    $state = Read-SessionSettings (Get-SessionSettingsPath $root)
     $values = Get-SessionDefaults
     $values['startWamp'] = $false
     $save = Save-SessionSettings $root $values $state.Revision {
@@ -164,7 +164,7 @@ $root = New-Fixture
 try {
     $original = '{"cleanup":true}'
     Write-FixtureText $root $original
-    $state = Read-SessionSettings (Join-Path $root 'settings.json')
+    $state = Read-SessionSettings (Get-SessionSettingsPath $root)
     $values = Get-SessionDefaults
     $values['startWamp'] = $false
     $save = Save-SessionSettings $root $values $state.Revision {
@@ -182,7 +182,7 @@ try {
 $root = New-Fixture
 try {
     Write-FixtureText $root '{"cleanup":true}'
-    $state = Read-SessionSettings (Join-Path $root 'settings.json')
+    $state = Read-SessionSettings (Get-SessionSettingsPath $root)
     Write-FixtureText $root '{"cleanup":false,"external":"before"}'
     $external = Read-FixtureText $root
     $save = Save-SessionSettings $root (Get-SessionDefaults) $state.Revision
@@ -195,20 +195,20 @@ $root = New-Fixture
 try {
     $json = '{"cleanup":true}'
     $bytes = [byte[]](@(0xEF,0xBB,0xBF) + [System.Text.UTF8Encoding]::new($false).GetBytes($json))
-    [IO.File]::WriteAllBytes((Join-Path $root 'settings.json'), $bytes)
-    $state = Read-SessionSettings (Join-Path $root 'settings.json')
+    $cfg = Join-Path $root 'config'; if (-not [IO.Directory]::Exists($cfg)) { [IO.Directory]::CreateDirectory($cfg) | Out-Null }; [IO.File]::WriteAllBytes((Get-SessionSettingsPath $root), $bytes)
+    $state = Read-SessionSettings (Get-SessionSettingsPath $root)
     $values = Get-SessionDefaults
     $values['cleanup'] = $false
     $save = Save-SessionSettings $root $values $state.Revision
     Assert-True ($save.Ok) 'BOM file saves'
-    $after = [IO.File]::ReadAllBytes((Join-Path $root 'settings.json'))
+    $after = [IO.File]::ReadAllBytes((Get-SessionSettingsPath $root))
     Assert-True ($after[0] -eq 0xEF -and $after[1] -eq 0xBB -and $after[2] -eq 0xBF) 'BOM preserved'
 } finally { Remove-Fixture $root }
 
 # --- environment canonicalization ---
 $base = @{
     PATH='C:\Windows;C:\Windows\System32\WindowsPowerShell\v1.0'
-    WAMP_WWW='X:\ambient'; SOURCE_FOLDER='ambient'; DB_FILE='stale.sql'; CFG_CLEANUP='0'; WAMP_AUTOSTART='0'
+    WAMP_WWW='X:\ambient'; WORK_FOLDER='X:\ambient2'; SOURCE_FOLDER='ambient'; DB_FILE='stale.sql'; CFG_CLEANUP='0'; WAMP_AUTOSTART='0'
     USER_PROFILE_ROOT='C:\Users\x'; DOC_PATH='D:\x'; DOCS_PATH='D:\x'; ALUNO_PROFILE='C:\Users\aluno'; EXTENSION_LIST='x.txt'; CLEANUP_FOLDER_LIST='y.txt'
     MYSQL_PASS='keep'
 }
@@ -280,9 +280,9 @@ Assert-True (-not (Test-SessionConfirmedSettings $state2 'rev-a' $signature)) 'c
 # --- launch plan ---
 $root = New-Fixture
 try {
-    [IO.File]::WriteAllText((Join-Path $root 'setup_session.bat'), '@echo off')
+    $binDir = Join-Path $root 'bin'; [IO.Directory]::CreateDirectory($binDir) | Out-Null; [IO.File]::WriteAllText((Join-Path $binDir 'setup_session.bat'), '@echo off')
     $plan = Get-SessionLaunchPlan -ProjectRoot $root -Mode 'setup' -Platform 'win32' -SystemRoot 'D:\Windows'
-    Assert-True ($plan.Ok -and $plan.Arguments.Count -eq 3 -and $plan.Arguments[2] -eq '.\setup_session.bat') 'fixed setup launch plan'
+    Assert-True ($plan.Ok -and $plan.Arguments.Count -eq 3 -and $plan.Arguments[2] -eq '.\bin\setup_session.bat') 'fixed setup launch plan'
     $missing = Get-SessionLaunchPlan -ProjectRoot $root -Mode 'finish' -Platform 'win32'
     Assert-Equal $missing.Code 'SCRIPT_MISSING' 'missing finish script blocked'
     $mac = Get-SessionLaunchPlan -ProjectRoot $root -Mode 'setup' -Platform 'darwin'
