@@ -187,7 +187,7 @@ O `import_database.bat` procura um `.sql` na pasta da prova e importa no MySQL d
 
 ## Listas editáveis
 
-- **`cleanup-folders.txt`**: uma pasta por linha; variáveis como `%USER_PROFILE_ROOT%` são expandidas e cada pasta existente é apagada e recriada. Raízes de unidade e caminhos muito curtos são recusados. A pasta www (com os bancos), as áreas públicas, o perfil ALUNO e a lixeira continuam fixos no script.
+- **`cleanup-folders.txt`**: lista completa das pastas limpas pelo `cleanup_wamp.bat` (uma entrada por linha; `#` comenta). Se uma pasta — inclusive `C:\wamp64\www`, pastas públicas ou perfil do usuário — não estiver no arquivo, ela **não** é apagada. Aceita caminho simples (esvazia a pasta), `subfolders:<caminho>` (esvazia cada subpasta, usado nas pastas públicas) e `profile:<caminho>` (limpa um perfil do Windows preservando `AppData`, ocultos/sistema e iniciados por `.`). Variáveis como `%USER_PROFILE_ROOT%` e `%WORK_FOLDER%` são expandidas; raízes de unidade e caminhos muito curtos são recusados.
 - **`monitored-processes.txt`**: um nome de processo por linha, sem `.exe`. Sem nenhum nome, vale a lista padrão do `Monitor.ps1`. Pode ser qualquer programa.
 - **`extensions.txt`**: abaixo.
 
@@ -212,7 +212,7 @@ O aplicativo remove valores herdados dessas variáveis de ambiente do processo f
 - **Somente laboratórios**: nunca execute em máquina pessoal.
 - **Teste antes**: valide em um PC de teste.
 - **Backup**: faça backup se necessário.
-- A limpeza apaga **todos** os projetos do www, inclusive os que não foram copiados, além de as pastas de `cleanup-folders.txt`, perfil ALUNO, áreas públicas, bancos, extensões fora da lista e a lixeira.
+- A limpeza apaga todas as pastas listadas em `cleanup-folders.txt` (incluindo `C:\wamp64\www`, pastas públicas e perfil do aluno, se presentes no arquivo), remove bancos dos projetos em `workFolder`, sincroniza extensões e esvazia a lixeira.
 
 ## Requisitos
 

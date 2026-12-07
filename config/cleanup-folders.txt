@@ -1,12 +1,19 @@
-# Pastas esvaziadas pela limpeza do computador
-# Uma pasta por linha; linhas iniciadas por # são comentários.
-# Variáveis como %USER_PROFILE_ROOT% (perfil do usuário atual) são expandidas.
-# Cada pasta que existir é apagada e recriada vazia.
-# Raiz de unidade (ex.: C:\) e caminhos muito curtos são recusados.
+# Pastas limpas quando "Limpar o computador" está ligado.
+# Uma entrada por linha; linhas iniciadas por # são comentários.
+# Se uma pasta NÃO estiver nesta lista (ou estiver comentada com #), ela NÃO será apagada.
+# Variáveis como %USER_PROFILE_ROOT% e %WORK_FOLDER% são expandidas.
 #
-# Tratados à parte, fora desta lista: a pasta www do WAMP (e os bancos dos projetos),
-# as pastas públicas e o perfil do usuário ALUNO, as extensões do VS Code e a lixeira.
+# Formatos aceitos:
+#   Caminho simples       -> esvazia todo o conteúdo da pasta (mantém a pasta)
+#   subfolders:<caminho>  -> esvazia o conteúdo de cada subpasta dentro de <caminho>
+#   profile:<caminho>     -> limpa arquivos/pastas comuns do perfil (preserva .*, AppData, ocultos/sistema) e limpa AppData\Local\Temp
+#
+# Raiz de unidade (ex.: C:\) e caminhos muito curtos são recusados por segurança.
 
+# Pasta do WAMP / trabalho (remova ou comente com # se não quiser apagar)
+C:\wamp64\www
+
+# Pastas do usuário atual
 %USER_PROFILE_ROOT%\Downloads
 %USER_PROFILE_ROOT%\Documents
 %USER_PROFILE_ROOT%\Documentos
@@ -15,3 +22,10 @@
 %USER_PROFILE_ROOT%\Videos
 %USER_PROFILE_ROOT%\Music
 %USER_PROFILE_ROOT%\Desktop
+
+# Pastas públicas do aluno
+subfolders:D:\Documentos\aluno
+subfolders:D:\Documents\aluno
+
+# Perfil do usuário aluno (preserva AppData, arquivos ocultos/sistema e iniciados por ponto)
+profile:C:\Users\aluno

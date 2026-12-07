@@ -382,7 +382,7 @@
          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
          <StackPanel>
           <TextBlock Text="Limpar o computador" Style="{StaticResource CardTitle}"/>
-          <TextBlock Text="Esvazia as pastas de cleanup-folders.txt e apaga a pasta www do WAMP (com os bancos), o perfil ALUNO e a lixeira." Style="{StaticResource CardHint}"/>
+          <TextBlock Text="Apaga somente as pastas listadas em cleanup-folders.txt (WAMP, pastas públicas, perfil e usuário atual), remove bancos da pasta de trabalho e esvazia a lixeira." Style="{StaticResource CardHint}"/>
          </StackPanel>
          <CheckBox x:Name="cleanupCheck" Grid.Column="1" Style="{StaticResource SwitchToggle}" AutomationProperties.Name="Limpar o computador"/>
         </Grid>
@@ -391,7 +391,7 @@
           <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
           <StackPanel VerticalAlignment="Center">
            <TextBlock Text="Pastas que serão limpas" Style="{StaticResource DetailLabel}"/>
-           <TextBlock Text="Uma pasta por linha, no arquivo cleanup-folders.txt." Style="{StaticResource CardHint}"/>
+           <TextBlock Text="Uma entrada por linha em cleanup-folders.txt. Pastas fora da lista não são apagadas." Style="{StaticResource CardHint}"/>
           </StackPanel>
           <Button x:Name="openCleanupFoldersButton" Grid.Column="1" Style="{StaticResource QuietButton}" Content="Abrir cleanup-folders.txt" Margin="12,0,0,0"/>
          </Grid>

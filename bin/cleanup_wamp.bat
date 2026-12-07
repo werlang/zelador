@@ -1,8 +1,8 @@
 @echo off
 setlocal
 
-if not defined EXTENSION_LIST set "EXTENSION_LIST=%~dp0extensions.txt"
-if not defined CLEANUP_FOLDER_LIST set "CLEANUP_FOLDER_LIST=%~dp0cleanup-folders.txt"
+if not defined EXTENSION_LIST set "EXTENSION_LIST=%~dp0..\config\extensions.txt"
+if not defined CLEANUP_FOLDER_LIST set "CLEANUP_FOLDER_LIST=%~dp0..\config\cleanup-folders.txt"
 
 if /I "%~1"=="__SYNC_EXT__" goto :sync_extensions
 
@@ -10,114 +10,22 @@ REM Always run from this script folder (important when launched by double-click)
 cd /d "%~dp0"
 
 REM ========================================
-REM Cleanup Script for WAMP Lab Computers
+REM Cleanup Script for Lab Computers
 REM Can run on its own or be called by setup_session.bat and finish_session.bat
 REM ========================================
 
 if not defined USER_PROFILE_ROOT set "USER_PROFILE_ROOT=%USERPROFILE%"
-if not defined DOC_PATH set "DOC_PATH=D:\Documentos\aluno"
-if not defined DOCS_PATH set "DOCS_PATH=D:\Documents\aluno"
-if not defined ALUNO_PROFILE set "ALUNO_PROFILE=C:\Users\aluno"
-if not defined WAMP_WWW set "WAMP_WWW=C:\wamp64\www"
+if not defined WORK_FOLDER if defined WAMP_WWW set "WORK_FOLDER=%WAMP_WWW%"
+if not defined WORK_FOLDER set "WORK_FOLDER=C:\wamp64\www"
 
 echo Starting cleanup process...
 echo.
 
 REM ========================================
-REM Step 1: Clean the folders listed in cleanup-folders.txt
+REM Step 1: Drop databases of projects in WORK_FOLDER
+REM Must run before cleanup-folders.txt is cleaned, because the .sql files live there
 REM ========================================
-echo [1/7] Cleaning the folders listed in cleanup-folders.txt...
-
-REM One folder per line; lines starting with # are comments. Variables such as
-REM %USER_PROFILE_ROOT% are expanded. Each existing folder is emptied (deleted and recreated).
-if not exist "%CLEANUP_FOLDER_LIST%" (
-    echo WARNING: Folder list not found at %CLEANUP_FOLDER_LIST%. Skipping this step.
-    goto :after_listed_folders
-)
-for /f "usebackq eol=# tokens=* delims=" %%L in ("%CLEANUP_FOLDER_LIST%") do call :clean_listed_folder "%%L"
-echo Listed folders cleaned successfully.
-
-:after_listed_folders
-echo.
-
-REM ========================================
-REM Step 2: Clean ALUNO Public Folders
-REM ========================================
-echo [2/7] Cleaning ALUNO public folders...
-
-for /d %%D in ("%DOC_PATH%\*") do (
-    echo Cleaning folder: %%~nxD
-    del /f /q "%%D\*.*" 2>nul
-    for /d %%S in ("%%D\*") do (
-        rmdir /s /q "%%S" 2>nul
-    )
-)
-for /d %%D in ("%DOCS_PATH%\*") do (
-    echo Cleaning folder: %%~nxD
-    del /f /q "%%D\*.*" 2>nul
-    for /d %%S in ("%%D\*") do (
-        rmdir /s /q "%%S" 2>nul
-    )
-)
-
-REM ========================================
-REM Step 3: Clean ALUNO User Profile Folder
-REM ========================================
-echo [3/7] Cleaning ALUNO user profile folder...
-
-if not exist "%ALUNO_PROFILE%" (
-    echo - ALUNO user profile not found, skipping...
-    goto :skip_aluno_profile
-)
-
-echo - Found ALUNO profile at: %ALUNO_PROFILE%
-
-REM Delete all files in root (excluding dot-starting, hidden, and system files)
-echo - Cleaning ALUNO profile root files...
-for %%F in ("%ALUNO_PROFILE%\*") do (
-    set "fname=%%~nxF"
-    set "fattr=%%~aF"
-    setlocal enabledelayedexpansion
-    if not "!fname:~0,1!"=="." (
-        if "!fattr:~3,1!" NEQ "h" if "!fattr:~4,1!" NEQ "s" (
-            del /F /Q "%%F" 2>nul
-        )
-    )
-    endlocal
-)
-
-REM Delete all folders EXCEPT dot-starting, AppData, and hidden/system folders
-echo - Cleaning ALUNO profile folders...
-for /d %%D in ("%ALUNO_PROFILE%\*") do (
-    set "dname=%%~nxD"
-    set "dattr=%%~aD"
-    setlocal enabledelayedexpansion
-    if not "!dname:~0,1!"=="." (
-        if /I not "!dname!"=="AppData" (
-            if "!dattr:~3,1!" NEQ "h" if "!dattr:~4,1!" NEQ "s" (
-                echo   Removing: %%~nxD
-                rmdir "%%D" /s /q 2>nul
-            )
-        )
-    )
-    endlocal
-)
-
-REM Clean temporary files
-echo - Cleaning ALUNO temporary files...
-del /F /Q "%ALUNO_PROFILE%\AppData\Local\Temp\*.*" 2>nul
-for /d %%p in ("%ALUNO_PROFILE%\AppData\Local\Temp\*") do rmdir "%%p" /s /q 2>nul
-
-echo ALUNO user profile cleaned successfully.
-
-:skip_aluno_profile
-echo.
-
-REM ========================================
-REM Step 4: Drop databases of projects in WAMP www
-REM Must run before www is cleaned, because the .sql files live there
-REM ========================================
-echo [4/7] Dropping databases of projects in WAMP www...
+echo [1/4] Dropping databases of projects in %WORK_FOLDER%...
 
 REM Optional module: without import_database.bat the cleanup just skips this step
 if not exist "%~dp0import_database.bat" (
@@ -126,8 +34,14 @@ if not exist "%~dp0import_database.bat" (
     goto :after_db_cleanup
 )
 
+if not exist "%WORK_FOLDER%" (
+    echo Work folder not found at %WORK_FOLDER%. Skipping database cleanup.
+    echo.
+    goto :after_db_cleanup
+)
+
 set "IMPORT_DATABASE_NO_PAUSE=1"
-for /d %%P in ("%WAMP_WWW%\*") do call :drop_project_database "%%~fP"
+for /d %%P in ("%WORK_FOLDER%\*") do call :drop_project_database "%%~fP"
 set "IMPORT_DATABASE_NO_PAUSE="
 
 echo Database cleanup step finished.
@@ -136,27 +50,27 @@ echo.
 :after_db_cleanup
 
 REM ========================================
-REM Step 5: Clean WAMP www folder
+REM Step 2: Clean only the folders listed in cleanup-folders.txt
 REM ========================================
-echo [5/7] Cleaning WAMP www folder...
+echo [2/4] Cleaning folders listed in cleanup-folders.txt...
 
-if not exist "%WAMP_WWW%" (
-    echo ERROR: WAMP www folder not found at %WAMP_WWW%
-    echo Please update the WAMP_WWW path in this script.
-    pause
-    exit /b 1
+REM One entry per line; lines starting with # are comments.
+REM Plain path empties the folder; subfolders:<path> empties each subfolder;
+REM profile:<path> cleans a Windows user profile while keeping dot-files, AppData and hidden/system items.
+if not exist "%CLEANUP_FOLDER_LIST%" (
+    echo WARNING: Folder list not found at %CLEANUP_FOLDER_LIST%. Skipping folder cleanup.
+    goto :after_listed_folders
 )
+for /f "usebackq eol=# tokens=* delims=" %%L in ("%CLEANUP_FOLDER_LIST%") do call :clean_listed_entry "%%L"
+echo Listed folders cleaned successfully.
 
-del /F /Q "%WAMP_WWW%\*.*" 2>nul
-for /d %%p in ("%WAMP_WWW%\*") do rmdir "%%p" /s /q 2>nul
-
-echo WAMP www folder cleaned successfully.
+:after_listed_folders
 echo.
 
 REM ========================================
-REM Step 6: Sync VS Code extensions
+REM Step 3: Sync VS Code extensions
 REM ========================================
-echo [6/7] Syncing VS Code extensions...
+echo [3/4] Syncing VS Code extensions...
 
 if "%CFG_SYNC_EXTENSIONS%"=="0" (
     echo Extension sync is disabled in settings.json. Skipping extension sync.
@@ -171,9 +85,9 @@ echo VS Code extension sync step finished.
 echo.
 
 REM ========================================
-REM Step 7: Empty the recycle bin
+REM Step 4: Empty the recycle bin
 REM ========================================
-echo [7/7] Emptying the recycle bin...
+echo [4/4] Emptying the recycle bin...
 
 if /I "%SETUP_WAMP_SKIP_RECYCLE_BIN%"=="1" (
     echo Skipping recycle bin cleanup.
@@ -194,25 +108,101 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command "& { $ErrorActionPreferen
 exit /b %ERRORLEVEL%
 
 REM ========================================
-REM Empty one folder from cleanup-folders.txt
-REM The path is expanded by call; empty paths and drive roots are refused as a safety net
-REM Usage: call :clean_listed_folder "%USER_PROFILE_ROOT%\Downloads"
+REM Dispatch one entry from cleanup-folders.txt
+REM Variables like %USER_PROFILE_ROOT% and %WORK_FOLDER% are expanded by call
 REM ========================================
-:clean_listed_folder
-set "LISTED_FOLDER=%~1"
-if not defined LISTED_FOLDER exit /b 0
-if "%LISTED_FOLDER:~3%"=="" (
-    echo - Refusing to clean a drive root or a very short path: %LISTED_FOLDER%
+:clean_listed_entry
+set "ENTRY=%~1"
+if not defined ENTRY exit /b 0
+if /I "%ENTRY:~0,8%"=="profile:" (
+    call :clean_profile_folder "%ENTRY:~8%"
     exit /b 0
 )
-if not exist "%LISTED_FOLDER%" exit /b 0
-echo - Cleaning %LISTED_FOLDER%...
-rd /s /q "%LISTED_FOLDER%" 2>nul
-md "%LISTED_FOLDER%" 2>nul
+if /I "%ENTRY:~0,11%"=="subfolders:" (
+    call :clean_subfolders "%ENTRY:~11%"
+    exit /b 0
+)
+call :clean_folder "%ENTRY%"
 exit /b 0
 
 REM ========================================
-REM Drop the database of one www project via import_database.bat cleanup
+REM Empty all files and subfolders inside one folder (keeps the folder itself)
+REM ========================================
+:clean_folder
+set "TARGET=%~1"
+if not defined TARGET exit /b 0
+if "%TARGET:~3%"=="" (
+    echo - Refusing to clean a drive root or a very short path: %TARGET%
+    exit /b 0
+)
+if not exist "%TARGET%" exit /b 0
+echo - Cleaning %TARGET%...
+del /f /q "%TARGET%\*.*" 2>nul
+for /d %%S in ("%TARGET%\*") do rmdir /s /q "%%S" 2>nul
+exit /b 0
+
+REM ========================================
+REM Empty the contents of each subfolder inside one parent folder
+REM ========================================
+:clean_subfolders
+set "TARGET=%~1"
+if not defined TARGET exit /b 0
+if "%TARGET:~3%"=="" (
+    echo - Refusing to clean a drive root or a very short path: %TARGET%
+    exit /b 0
+)
+if not exist "%TARGET%" exit /b 0
+echo - Cleaning subfolders of %TARGET%...
+for /d %%D in ("%TARGET%\*") do (
+    echo   Cleaning folder: %%~nxD
+    del /f /q "%%D\*.*" 2>nul
+    for /d %%S in ("%%D\*") do rmdir /s /q "%%S" 2>nul
+)
+exit /b 0
+
+REM ========================================
+REM Clean a Windows user profile safely (keeps dot-files, AppData, hidden and system items)
+REM ========================================
+:clean_profile_folder
+set "TARGET=%~1"
+if not defined TARGET exit /b 0
+if "%TARGET:~3%"=="" (
+    echo - Refusing to clean a drive root or a very short path: %TARGET%
+    exit /b 0
+)
+if not exist "%TARGET%" exit /b 0
+echo - Cleaning user profile %TARGET%...
+for %%F in ("%TARGET%\*") do (
+    set "fname=%%~nxF"
+    set "fattr=%%~aF"
+    setlocal enabledelayedexpansion
+    if not "!fname:~0,1!"=="." (
+        if "!fattr:~3,1!" NEQ "h" if "!fattr:~4,1!" NEQ "s" (
+            del /F /Q "%%F" 2>nul
+        )
+    )
+    endlocal
+)
+for /d %%D in ("%TARGET%\*") do (
+    set "dname=%%~nxD"
+    set "dattr=%%~aD"
+    setlocal enabledelayedexpansion
+    if not "!dname:~0,1!"=="." (
+        if /I not "!dname!"=="AppData" (
+            if "!dattr:~3,1!" NEQ "h" if "!dattr:~4,1!" NEQ "s" (
+                echo   Removing: %%~nxD
+                rmdir "%%D" /s /q 2>nul
+            )
+        )
+    )
+    endlocal
+)
+del /F /Q "%TARGET%\AppData\Local\Temp\*.*" 2>nul
+for /d %%p in ("%TARGET%\AppData\Local\Temp\*") do rmdir "%%p" /s /q 2>nul
+exit /b 0
+
+REM ========================================
+REM Drop the database of one project via import_database.bat cleanup
 REM A project without .sql (exit code 3) is skipped; other failures only warn,
 REM so the file cleanup still runs even if MySQL is not started
 REM Usage: call :drop_project_database "C:\wamp64\www\project"
