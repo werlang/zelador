@@ -35,6 +35,14 @@ $script:KeyErrors = @{}
 $script:DetailControls = @{}
 $script:FormEnabled = $true
 $script:ConfirmAccepted = $false
+$script:UpdateRepo = 'werlang/zelador'
+$script:CurrentVersion = '0.0.0'
+$script:UpdateState = 'idle'
+$script:UpdateVersion = $null
+$script:UpdateDownloadUrl = $null
+$script:UpdateZipPath = $null
+$script:UpdateJob = $null
+$script:UpdateTimer = $null
 function Get-Control {
   param([string]$Name)
   $script:Window.FindName($Name)
@@ -689,8 +697,160 @@ function Wire-UI {
       $eventArgs.Cancel = $true
       return
     }
+    Stop-UpdateJob
     Release-WorkflowResources
   }) | Out-Null
+  if ($script:UpdateButton) {
+    $script:UpdateButton.Add_Click({ Invoke-UpdateButtonClick }) | Out-Null
+  }
+}
+function Stop-UpdateJob {
+  if ($script:UpdateTimer) {
+    try { $script:UpdateTimer.Stop() } catch {}
+    $script:UpdateTimer = $null
+  }
+  if ($script:UpdateJob) {
+    try { $script:UpdateJob.Ps.Dispose() } catch {}
+    $script:UpdateJob = $null
+  }
+}
+function Render-UpdateButton {
+  if (-not $script:UpdateButton) { return }
+  switch ($script:UpdateState) {
+    'available' {
+      $script:UpdateButton.Content = "Atualização v$($script:UpdateVersion) · Baixar"
+      $script:UpdateButton.IsEnabled = $true
+      $script:UpdateButton.Background = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#26FFFFFF')
+      $script:UpdateButton.BorderBrush = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#55FFFFFF')
+      $script:UpdateButton.Visibility = 'Visible'
+    }
+    'downloading' {
+      $script:UpdateButton.Content = "Baixando v$($script:UpdateVersion)..."
+      $script:UpdateButton.IsEnabled = $false
+      $script:UpdateButton.Visibility = 'Visible'
+    }
+    'ready' {
+      $script:UpdateButton.Content = "Instalar v$($script:UpdateVersion) e reiniciar"
+      $script:UpdateButton.IsEnabled = $true
+      $script:UpdateButton.Background = $script:BrushGreen
+      $script:UpdateButton.BorderBrush = $script:BrushGreen
+      $script:UpdateButton.Visibility = 'Visible'
+    }
+    'error' {
+      $script:UpdateButton.Content = 'Erro ao baixar · Tentar novamente'
+      $script:UpdateButton.IsEnabled = $true
+      $script:UpdateButton.Visibility = 'Visible'
+    }
+    default {
+      $script:UpdateButton.Visibility = 'Collapsed'
+    }
+  }
+}
+function Ensure-UpdateTimer {
+  if ($script:UpdateTimer) { return }
+  $script:UpdateTimer = New-Object System.Windows.Threading.DispatcherTimer
+  $script:UpdateTimer.Interval = [TimeSpan]::FromMilliseconds(300)
+  $script:UpdateTimer.Add_Tick({
+    if (-not $script:UpdateJob -or -not $script:UpdateJob.Async.IsCompleted) { return }
+    $job = $script:UpdateJob
+    $script:UpdateJob = $null
+    if ($script:UpdateTimer) { $script:UpdateTimer.Stop(); $script:UpdateTimer = $null }
+    $result = $null
+    try { $result = $job.Ps.EndInvoke($job.Async) } catch {}
+    try { $job.Ps.Dispose() } catch {}
+    $item = if ($result -and $result.Count -gt 0) { $result[0] } else { $null }
+    if ($job.Kind -eq 'check') {
+      if ($item -and $item.Ok -and $item.Version -and $item.Url -and (Test-ZeladorUpdateAvailable $script:CurrentVersion $item.Version)) {
+        $script:UpdateVersion = $item.Version
+        $script:UpdateDownloadUrl = $item.Url
+        $script:UpdateState = 'available'
+        Render-UpdateButton
+      }
+    } elseif ($job.Kind -eq 'download') {
+      if ($item -and $item.Ok -and $item.Path -and [IO.File]::Exists($item.Path)) {
+        $script:UpdateZipPath = $item.Path
+        $script:UpdateState = 'ready'
+      } else {
+        $script:UpdateState = 'error'
+      }
+      Render-UpdateButton
+    }
+  })
+  $script:UpdateTimer.Start()
+}
+function Start-UpdateCheck {
+  if ($script:InertMode -or $script:UpdateJob) { return }
+  $ps = [powershell]::Create()
+  $ps.AddScript({
+    param([string]$Repo)
+    try {
+      [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+      $uri = "https://api.github.com/repos/$Repo/releases/latest"
+      $headers = @{ 'User-Agent' = 'Zelador-Updater'; 'Accept' = 'application/vnd.github+json' }
+      $rel = Invoke-RestMethod -Uri $uri -Headers $headers -TimeoutSec 5 -ErrorAction Stop
+      if (-not $rel -or -not $rel.tag_name) { return [pscustomobject]@{ Ok=$false } }
+      $asset = @($rel.assets | Where-Object { $_.name -like '*.zip' }) | Select-Object -First 1
+      if (-not $asset -or -not $asset.browser_download_url) { return [pscustomobject]@{ Ok=$false } }
+      [pscustomobject]@{
+        Ok = $true
+        Version = ([string]$rel.tag_name).Trim().TrimStart('v', 'V')
+        Url = [string]$asset.browser_download_url
+      }
+    } catch {
+      [pscustomobject]@{ Ok=$false }
+    }
+  }).AddArgument($script:UpdateRepo) | Out-Null
+  $script:UpdateJob = @{ Ps = $ps; Async = $ps.BeginInvoke(); Kind = 'check' }
+  Ensure-UpdateTimer
+}
+function Start-UpdateDownload {
+  if (-not $script:UpdateDownloadUrl -or $script:UpdateJob) { return }
+  $script:UpdateState = 'downloading'
+  Render-UpdateButton
+  $dest = Join-Path ([IO.Path]::GetTempPath()) ("Zelador-update-$($script:UpdateVersion).zip")
+  $ps = [powershell]::Create()
+  $ps.AddScript({
+    param([string]$Url, [string]$Dest)
+    try {
+      [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+      if ([IO.File]::Exists($Dest)) { [IO.File]::Delete($Dest) }
+      $wc = New-Object System.Net.WebClient
+      $wc.Headers.Add('User-Agent', 'Zelador-Updater')
+      try { $wc.DownloadFile($Url, $Dest) } finally { $wc.Dispose() }
+      [pscustomobject]@{ Ok = [IO.File]::Exists($Dest); Path = $Dest }
+    } catch {
+      [pscustomobject]@{ Ok = $false; Path = $null }
+    }
+  }).AddArgument($script:UpdateDownloadUrl).AddArgument($dest) | Out-Null
+  $script:UpdateJob = @{ Ps = $ps; Async = $ps.BeginInvoke(); Kind = 'download' }
+  Ensure-UpdateTimer
+}
+function Invoke-UpdateInstall {
+  if ($script:Running) {
+    Set-Banner 'warning' 'Sessão em andamento' 'Aguarde a sessão terminar antes de instalar a atualização.'
+    return
+  }
+  if (-not $script:UpdateZipPath -or -not [IO.File]::Exists($script:UpdateZipPath)) {
+    $script:UpdateState = 'available'
+    Render-UpdateButton
+    return
+  }
+  try {
+    Stop-UpdateJob
+    Release-WorkflowResources
+    $cmdPath = New-ZeladorUpdateScript -ParentPid $PID -ZipPath $script:UpdateZipPath -AppRoot $script:AppRoot
+    Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', "`"$cmdPath`"" -WindowStyle Hidden | Out-Null
+    $script:Window.Close()
+  } catch {
+    Set-Banner 'error' 'Falha ao instalar atualização' $_.Exception.Message
+  }
+}
+function Invoke-UpdateButtonClick {
+  if ($script:UpdateState -eq 'available' -or $script:UpdateState -eq 'error') {
+    Start-UpdateDownload
+  } elseif ($script:UpdateState -eq 'ready') {
+    Invoke-UpdateInstall
+  }
 }
 function New-MainWindow {
   $xaml = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'App.xaml') -Raw -Encoding UTF8
@@ -703,6 +863,12 @@ function New-MainWindow {
   $iconPath = Join-Path $PSScriptRoot 'zelador.png'
   if (Test-Path -LiteralPath $iconPath -PathType Leaf) {
     try { $script:Window.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create([Uri]::new($iconPath)) } catch {}
+  }
+  $script:VersionText = Get-Control 'VersionText'
+  $script:UpdateButton = Get-Control 'UpdateButton'
+  $script:CurrentVersion = Get-ZeladorVersion $script:AppRoot
+  if ($script:VersionText) {
+    $script:VersionText.Text = if ($script:CurrentVersion -and $script:CurrentVersion -ne '0.0.0') { "v$($script:CurrentVersion)" } else { '' }
   }
   $script:ProjectPathText = Get-Control 'ProjectPathText'
   $script:Notice = Get-Control 'Notice'
@@ -822,6 +988,7 @@ try {
 New-MainWindow
 Wire-UI
 Load-Settings
+if (-not $script:InertMode) { Start-UpdateCheck }
 $script:SetupMode.Focus() | Out-Null
 $script:Window.ShowDialog() | Out-Null
 Release-WorkflowResources

@@ -752,3 +752,72 @@ function New-SessionCaptureEvidence {
   [IO.File]::WriteAllText(($CaptureBase + '.json'), ($evidence | ConvertTo-Json -Depth 8), [System.Text.UTF8Encoding]::new($false))
   $evidence
 }
+function Get-ZeladorVersion {
+  param([string]$ProjectRoot)
+  $configDir = Join-Path $ProjectRoot 'config'
+  foreach ($name in @('settings.example.json', 'settings.json')) {
+    $path = Join-Path $configDir $name
+    if ([IO.File]::Exists($path)) {
+      try {
+        $obj = (Get-Content -LiteralPath $path -Raw -Encoding UTF8) | ConvertFrom-Json -ErrorAction Stop
+        if ($obj -and $obj.PSObject.Properties['version'] -and $obj.version) {
+          return ([string]$obj.version).Trim().TrimStart('v', 'V')
+        }
+      } catch {}
+    }
+  }
+  '0.0.0'
+}
+function ConvertTo-ComparableVersion {
+  param([string]$Text)
+  if (-not $Text) { return $null }
+  $clean = $Text.Trim().TrimStart('v', 'V').Split('-')[0]
+  if ($clean -notmatch '^\d+(\.\d+){0,3}$') { return $null }
+  if ($clean -notlike '*.*') { $clean = "$clean.0" }
+  try { [version]$clean } catch { $null }
+}
+function Test-ZeladorUpdateAvailable {
+  param([string]$LocalVersion, [string]$RemoteVersion)
+  $local = ConvertTo-ComparableVersion $LocalVersion
+  $remote = ConvertTo-ComparableVersion $RemoteVersion
+  if ($null -eq $local -or $null -eq $remote) { return $false }
+  $remote -gt $local
+}
+function New-ZeladorUpdateScript {
+  param(
+    [int]$ParentPid,
+    [string]$ZipPath,
+    [string]$AppRoot
+  )
+  $tempRoot = Join-Path ([IO.Path]::GetTempPath()) ('zelador-update-' + [guid]::NewGuid().ToString('N'))
+  $cmdPath = $tempRoot + '.cmd'
+  $extractDir = Join-Path $tempRoot 'extracted'
+  $launcherExe = Join-Path $AppRoot 'Zelador.exe'
+  $launcherCmd = Join-Path $AppRoot 'bin\Zelador.cmd'
+  $lines = @(
+    '@echo off'
+    'setlocal'
+    ':wait_exit'
+    ('tasklist /FI "PID eq ' + $ParentPid + '" 2>nul | find "' + $ParentPid + '" >nul')
+    'if not errorlevel 1 ('
+    '  ping -n 2 127.0.0.1 >nul'
+    '  goto :wait_exit'
+    ')'
+    ('if exist "' + $tempRoot + '" rmdir /s /q "' + $tempRoot + '"')
+    ('mkdir "' + $extractDir + '"')
+    ('"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "Expand-Archive -LiteralPath ''' + $ZipPath.Replace('''', '''''') + ''' -DestinationPath ''' + $extractDir.Replace('''', '''''') + ''' -Force"')
+    'if errorlevel 1 goto :cleanup'
+    ('robocopy "' + $extractDir + '" "' + $AppRoot + '" /E /IS /IT /R:5 /W:1 /NFL /NDL /NJH /NJS /NP >nul')
+    ':cleanup'
+    ('if exist "' + $ZipPath + '" del /f /q "' + $ZipPath + '"')
+    ('if exist "' + $tempRoot + '" rmdir /s /q "' + $tempRoot + '"')
+    ('if exist "' + $launcherExe + '" (')
+    ('  start "" "' + $launcherExe + '"')
+    (') else if exist "' + $launcherCmd + '" (')
+    ('  start "" "' + $launcherCmd + '"')
+    ')'
+    '(goto) 2>nul & del "%~f0"'
+  )
+  [IO.File]::WriteAllText($cmdPath, ($lines -join "`r`n") + "`r`n", [System.Text.Encoding]::Default)
+  $cmdPath
+}
