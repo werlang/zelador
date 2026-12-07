@@ -65,7 +65,7 @@ mkdir -p "$DIST_DIR"
 rm -f "$ZIP_PATH"
 
 RUNTIME_FILES=(
-  "Zelador.lnk"
+  "Zelador.exe"
   "bin/Zelador.cmd"
   "bin/Monitor.ps1"
   "bin/Read-Settings.ps1"
