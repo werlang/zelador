@@ -12,7 +12,7 @@ function Assert-True {
 # --- every setting maps to its variable ---
 $r = ConvertFrom-SettingsJson @'
 {
-  "cleanup": false, "syncExtensions": false, "wampFolder": "D:\\www", "sourceFolder": "prova-01", "removeMacosJunk": true,
+  "cleanup": false, "syncExtensions": false, "workFolder": "D:\\provas", "sourceFolder": "prova-01", "removeMacosJunk": true,
   "startWamp": false, "importDb": true, "dbFile": "banco.sql", "copyProject": false,
   "monitorProcesses": true, "monitorExternalDrive": false,
   "openInVscode": false, "copyProjectBack": true, "destinationFolder": "resultados"
@@ -23,7 +23,7 @@ Assert-True ($r.Variables.Count -eq 14) 'all 14 settings are translated'
 Assert-True ($r.Variables['CFG_CLEANUP'] -eq '0') 'cleanup false becomes 0'
 Assert-True ($r.Variables['CFG_REMOVE_MACOS_JUNK'] -eq '1') 'removeMacosJunk true becomes 1'
 Assert-True ($r.Variables['WAMP_AUTOSTART'] -eq '0') 'startWamp maps to WAMP_AUTOSTART'
-Assert-True ($r.Variables['WAMP_WWW'] -eq 'D:\www') 'wampFolder maps to WAMP_WWW'
+Assert-True ($r.Variables['WORK_FOLDER'] -eq 'D:\provas') 'workFolder maps to WORK_FOLDER'
 Assert-True ($r.Variables['SOURCE_FOLDER'] -eq 'prova-01') 'sourceFolder maps to SOURCE_FOLDER'
 Assert-True ($r.Variables['DB_FILE'] -eq 'banco.sql') 'dbFile maps to DB_FILE'
 Assert-True ($r.Variables['CFG_SYNC_EXTENSIONS'] -eq '0') 'syncExtensions maps to CFG_SYNC_EXTENSIONS'

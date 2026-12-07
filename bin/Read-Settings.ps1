@@ -22,7 +22,7 @@ param(
 $SettingDefinitions = @{
     cleanup              = @{ Env = 'CFG_CLEANUP';            Type = 'bool' }
     syncExtensions       = @{ Env = 'CFG_SYNC_EXTENSIONS';    Type = 'bool' }
-    wampFolder           = @{ Env = 'WAMP_WWW';               Type = 'string' }
+    workFolder           = @{ Env = 'WORK_FOLDER';            Type = 'string' }
     sourceFolder         = @{ Env = 'SOURCE_FOLDER';          Type = 'string' }
     removeMacosJunk      = @{ Env = 'CFG_REMOVE_MACOS_JUNK';  Type = 'bool' }
     startWamp            = @{ Env = 'WAMP_AUTOSTART';         Type = 'bool' }

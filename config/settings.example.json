@@ -1,7 +1,7 @@
 {
   "cleanup": true,
   "syncExtensions": true,
-  "wampFolder": "C:\\wamp64\\www",
+  "workFolder": "C:\\wamp64\\www",
   "sourceFolder": "prova-php-01",
   "removeMacosJunk": true,
   "startWamp": true,

@@ -216,7 +216,7 @@ $values = Get-SessionDefaults
 $values['cleanup'] = $false
 $values['startWamp'] = $false
 $values['copyProject'] = $false
-$values['wampFolder'] = 'E:\www'
+$values['workFolder'] = 'E:\provas'
 $values['sourceFolder'] = 'prova'
 $values['dbFile'] = 'banco.sql'
 $values['destinationFolder'] = 'resultados'
@@ -224,7 +224,8 @@ $env = Get-SessionChildEnvironment -Values $values -BaseEnvironment $base -Power
 Assert-Equal $env['CFG_CLEANUP'] '0' 'confirmed cleanup false preseeded'
 Assert-Equal $env['WAMP_AUTOSTART'] '0' 'confirmed startWamp false preseeded'
 Assert-Equal $env['CFG_COPY_PROJECT'] '0' 'confirmed copy false preseeded'
-Assert-Equal $env['WAMP_WWW'] 'E:\www' 'confirmed WAMP path canonicalized'
+Assert-Equal $env['WORK_FOLDER'] 'E:\provas' 'confirmed work folder canonicalized'
+Assert-True (-not $env.ContainsKey('WAMP_WWW')) 'ambient WAMP_WWW stripped'
 Assert-Equal $env['SOURCE_FOLDER'] 'prova' 'confirmed source folder canonicalized'
 Assert-Equal $env['DB_FILE'] 'banco.sql' 'confirmed DB file canonicalized'
 Assert-True (-not $env.ContainsKey('USER_PROFILE_ROOT') -and -not $env.ContainsKey('DOC_PATH') -and -not $env.ContainsKey('ALUNO_PROFILE') -and -not $env.ContainsKey('CLEANUP_FOLDER_LIST')) 'cleanup ambient paths stripped'
@@ -234,15 +235,15 @@ Assert-Equal (@($env['PATH'] -split ';' | Where-Object { $_ -ieq 'C:\Windows\Sys
 
 # --- workflow issues ---
 $values = Get-SessionDefaults
-$values['wampFolder'] = 'E:\www'
-$values['destinationFolder'] = 'www\resultados'
+$values['workFolder'] = 'E:\provas'
+$values['destinationFolder'] = 'provas\resultados'
 $values['cleanup'] = $true
 $values['copyProjectBack'] = $true
 $issues = @(Get-SessionWorkflowIssues 'finish' $values 'E:\pendrive')
-Assert-True (Test-HasIssue $issues 'destinationFolder') 'finish copy+cleanup rejects destination inside www'
+Assert-True (Test-HasIssue $issues 'destinationFolder') 'finish copy+cleanup rejects destination inside work folder'
 $values['destinationFolder'] = 'resultados'
 Assert-True (-not (Test-HasIssue @(Get-SessionWorkflowIssues 'finish' $values 'E:\pendrive') 'destinationFolder')) 'safe destination accepted'
-$values['destinationFolder'] = 'www\resultados'
+$values['destinationFolder'] = 'provas\resultados'
 $values['copyProjectBack'] = $false
 Assert-True (-not (Test-HasIssue @(Get-SessionWorkflowIssues 'finish' $values 'E:\pendrive') 'destinationFolder')) 'copy off skips destination restriction'
 $values = Get-SessionDefaults

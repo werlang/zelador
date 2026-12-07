@@ -152,24 +152,24 @@ O `setup_session.bat` e o `finish_session.bat` leem um `settings.json` opcional.
 
 | Chave | Tipo | Padrão | Script | O que faz |
 |-------|------|--------|--------|-----------|
-| `cleanup` | boolean | `true` | setup, finish | Executa o `cleanup_wamp.bat`; as pastas do usuário vêm de `cleanup-folders.txt` |
+| `cleanup` | boolean | `true` | setup, finish | Executa o `cleanup_wamp.bat`; somente as pastas listadas em `cleanup-folders.txt` são apagadas |
 | `syncExtensions` | boolean | `true` | setup, finish | Sincroniza as extensões do VS Code com `extensions.txt`, mesmo com `cleanup=false` |
-| `wampFolder` | string | `C:\wamp64\www` | setup, finish | Pasta www do WAMP |
-| `sourceFolder` | string | pergunta | setup, finish | Pasta da prova ao lado dos scripts |
-| `removeMacosJunk` | boolean | `true` | setup | Remove `.DS_Store`, `._*`, `.localized`, `.apdisk`, `.VolumeIcon.icns`, `.com.apple.timemachine.donotpresent` e as pastas `.Spotlight-V100`, `.Trashes`, `.fseventsd`, `.TemporaryItems`, `.AppleDouble`, `.DocumentRevisions-V100` da pasta da prova antes de copiar |
+| `workFolder` | string | `C:\wamp64\www` | setup, finish | Pasta no computador onde o aluno fará a prova (ex.: `C:\wamp64\www`, `C:\provas`) |
+| `sourceFolder` | string | pergunta | setup, finish | Pasta de origem da prova, em caminho relativo à pasta dos scripts |
+| `removeMacosJunk` | boolean | `true` | setup | Remove `.DS_Store`, `._*`, `.localized`, `.apdisk`, `.VolumeIcon.icns`, `.com.apple.timemachine.donotpresent` e as pastas `.Spotlight-V100`, `.Trashes`, `.fseventsd`, `.TemporaryItems`, `.AppleDouble`, `.DocumentRevisions-V100` da pasta de origem da prova antes de copiar |
 | `startWamp` | boolean | `true` | setup, finish | Inicia o WAMP |
 | `importDb` | boolean | `true` | setup | Importa o banco da prova |
 | `dbFile` | string | único `.sql` | setup | Nome ou caminho relativo do `.sql` |
-| `copyProject` | boolean | `true` | setup | Copia a prova para o www |
+| `copyProject` | boolean | `true` | setup | Copia a prova para a pasta de trabalho do aluno (`workFolder`) |
 | `monitorProcesses` | boolean | `true` | setup, finish | Registra quando os processos de `monitored-processes.txt` abrem e fecham (qualquer programa, não só LLMs) |
 | `monitorExternalDrive` | boolean | `true` | setup, finish | Registra no log pendrives, HDs e outros dispositivos conectados durante a sessão; o pendrive da prova é ignorado |
 | `openInVscode` | boolean | `true` | setup | Abre o projeto copiado no VS Code |
-| `copyProjectBack` | boolean | `true` | finish | Copia o projeto do www de volta |
+| `copyProjectBack` | boolean | `true` | finish | Copia o projeto da pasta de trabalho do aluno de volta |
 | `destinationFolder` | string | pergunta | finish | Pasta de resultados na raiz do pendrive |
 
-Campos de texto em branco removem a chave e restauram o padrão. `null` também significa “não definido”. No encerramento, o log do monitor fica na cópia; com `copyProjectBack=false`, na pasta do executável/scripts. Com `cleanup=true` e `copyProjectBack=false`, o finish apaga o projeto sem salvar cópia e avisa antes.
+Campos de texto em branco removem a chave e restauram o padrão. `null` também significa “não definido”. No encerramento, o log do monitor fica na cópia; com `copyProjectBack=false`, na pasta do executável/scripts. Com `cleanup=true` e `copyProjectBack=false`, o finish apaga o projeto sem salvar cópia (se a pasta estiver em `cleanup-folders.txt`) e avisa antes.
 
-As chaves antigas `monitorLocalLlm` e `llmProcesses` foram substituídas por `monitorProcesses` e pelo arquivo `monitored-processes.txt`; se ainda estiverem no `settings.json`, geram só um aviso e são ignoradas.
+As chaves antigas `wampFolder`, `monitorLocalLlm` e `llmProcesses` foram substituídas por `workFolder`, `monitorProcesses` e pelo arquivo `monitored-processes.txt`; se ainda estiverem no `settings.json`, geram só um aviso e são ignoradas.
 
 ## Importar o banco da prova
 

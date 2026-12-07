@@ -95,7 +95,7 @@ function Hide-Banner {
 $script:Dependents = @(
   @{ Detail='cleanupFoldersDetail'; Needs=@('cleanup') }
   @{ Detail='extensionsDetail'; Needs=@('syncExtensions') }
-  @{ Detail='wampFolderDetail'; Needs=@('cleanup','copyProject','copyProjectBack') }
+  @{ Detail='workFolderDetail'; Needs=@('cleanup','copyProject','copyProjectBack') }
   @{ Detail='sourceFolderDetail'; Needs=@('removeMacosJunk','importDb','copyProject','copyProjectBack') }
   @{ Detail='dbFileDetail'; Needs=@('importDb') }
   @{ Detail='processesDetail'; Needs=@('monitorProcesses') }
@@ -219,7 +219,7 @@ function Update-Preview {
   } else {
     $parts = @()
     if ($impact.Cleanup) { $parts += 'limpeza' }
-    if ($mode -eq 'setup' -and $impact.CopyProject) { $parts += 'cópia para o WAMP' }
+    if ($mode -eq 'setup' -and $impact.CopyProject) { $parts += 'cópia para a pasta do aluno' }
     if ($mode -eq 'finish' -and $impact.CopyProjectBack) { $parts += 'cópia do projeto' }
     $subject = if ($mode -eq 'setup') { 'A preparação' } else { 'O encerramento' }
     $script:ImpactSummary.Text = if ($parts.Count -gt 0) { "$subject inclui $($parts -join ' e ')." } else { "$subject não inclui limpeza nem cópia." }
@@ -411,7 +411,7 @@ function Show-Confirmation {
   }
   if ($Impact.NoCopyAndCleanup) {
     $ack = New-Object System.Windows.Controls.CheckBox
-    $ack.Content = 'Entendo que o projeto será apagado do WAMP sem uma cópia no pendrive.'
+    $ack.Content = 'Entendo que o projeto pode ser apagado da pasta de trabalho sem uma cópia no pendrive.'
     $ack.FontSize = 11
     $ack.Foreground = $script:BrushAmber
     $ack.Margin = [System.Windows.Thickness]::new(0, 10, 0, 0)
@@ -748,7 +748,7 @@ function New-MainWindow {
   }
   foreach ($key in $map.Keys) { $script:KeyControls[$key] = Get-Control $map[$key] }
   $script:KeyErrors = @{
-    wampFolder = (Get-Control 'wampFolderError'); sourceFolder = (Get-Control 'sourceFolderError')
+    workFolder = (Get-Control 'workFolderError'); sourceFolder = (Get-Control 'sourceFolderError')
     dbFile = (Get-Control 'dbFileError')
     destinationFolder = (Get-Control 'destinationFolderError')
   }
@@ -775,7 +775,7 @@ function Invoke-Capture {
   $script:FinishMode.IsChecked = $true
   $script:KeyControls['sourceFolder'].Text = 'captura-ui'
   if (-not (Save-Settings)) { throw 'A captura não conseguiu salvar a edição de fixture.' }
-  $after = Read-SessionSettings (Join-Path $script:AppRoot 'settings.json')
+  $after = Read-SessionSettings (Get-SessionSettingsPath $script:AppRoot)
   $evidence.SavedSourceFolder = $after.Values['sourceFolder']
   $evidence.Revision = $after.Revision
   $evidence.UiEditSaved = $true

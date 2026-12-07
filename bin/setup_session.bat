@@ -29,7 +29,8 @@ if defined SETTINGS_ERROR (
     exit /b 1
 )
 
-if not defined WAMP_WWW set "WAMP_WWW=C:\wamp64\www"
+if not defined WORK_FOLDER if defined WAMP_WWW set "WORK_FOLDER=%WAMP_WWW%"
+if not defined WORK_FOLDER set "WORK_FOLDER=C:\wamp64\www"
 
 echo Starting setup process...
 echo.
@@ -156,7 +157,7 @@ if not "%SOURCE_FOLDER%"=="%SOURCE_FOLDER:..=%" (
 )
 
 set "SOURCE_PATH=.\%SOURCE_FOLDER%"
-set "PROJECT_DEST=%WAMP_WWW%\%SOURCE_FOLDER%"
+set "PROJECT_DEST=%WORK_FOLDER%\%SOURCE_FOLDER%"
 
 if not exist "%SOURCE_PATH%" (
     echo ERROR: Source folder not found at %SOURCE_PATH%
@@ -206,7 +207,7 @@ echo.
 
 :after_import
 
-REM Copy the project to the WAMP folder (setting: copyProject)
+REM Copy the project to the student work folder (setting: copyProject)
 if "%CFG_COPY_PROJECT%"=="0" (
     echo Project copy is disabled in settings.json. Skipping.
     echo.

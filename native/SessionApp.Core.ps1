@@ -444,28 +444,28 @@ function Get-SessionWorkflowIssues {
   }
   $source = ([string]$Values['sourceFolder']).Trim()
   if ($Mode -eq 'setup' -and $source -and ($source -match '[\\/]' -or $source.Contains('..'))) {
-    $issues.Add([pscustomobject]@{ Key='sourceFolder'; Message='O setup recusa separadores e ".." na pasta da prova. Use apenas o nome da pasta.' })
+    $issues.Add([pscustomobject]@{ Key='sourceFolder'; Message='O setup recusa separadores e ".." na pasta de origem da prova. Use apenas o nome da pasta ao lado dos scripts.' })
   }
   $destination = ([string]$Values['destinationFolder']).Trim()
   if ($Mode -eq 'finish' -and $Values['copyProjectBack'] -eq $true -and $destination -and $destination -match '[:*?<>|]') {
     $issues.Add([pscustomobject]@{ Key='destinationFolder'; Message='O encerramento recusa os caracteres : * ? < > | na pasta de resultados.' })
   }
   if ($Mode -eq 'finish' -and $Values['copyProjectBack'] -eq $true -and $Values['cleanup'] -eq $true -and $destination) {
-    $www = ([string]$Values['wampFolder']).Trim()
-    if (-not $www) { $www = 'C:\wamp64\www' }
-    $wwwFull = ConvertTo-SessionNormalizedWindowsPath $www
+    $work = ([string]$Values['workFolder']).Trim()
+    if (-not $work) { $work = 'C:\wamp64\www' }
+    $workFull = ConvertTo-SessionNormalizedWindowsPath $work
     $destFull = ''
     if ($destination -match '^[A-Za-z]:' -or $destination.StartsWith('\\')) {
       $destFull = ConvertTo-SessionNormalizedWindowsPath $destination
     } else {
       $rootDrive = ''
       if ($AppRoot -match '^[A-Za-z]:') { $rootDrive = $AppRoot.Substring(0, 2) }
-      elseif ($wwwFull -match '^[A-Za-z]:') { $rootDrive = $wwwFull.Substring(0, 2) }
+      elseif ($workFull -match '^[A-Za-z]:') { $rootDrive = $workFull.Substring(0, 2) }
       if ($rootDrive) { $destFull = ConvertTo-SessionNormalizedWindowsPath ($rootDrive + '\' + $destination) }
     }
-    if ($wwwFull -and $destFull -and $destFull.Substring(0, 2) -ieq $wwwFull.Substring(0, 2)) {
-      if ($destFull -ieq $wwwFull -or $destFull.StartsWith($wwwFull + '\')) {
-        $issues.Add([pscustomobject]@{ Key='destinationFolder'; Message="Com limpeza ativa, a pasta de resultados não pode ficar dentro de $www; a limpeza apagaria a cópia." })
+    if ($workFull -and $destFull -and $destFull.Substring(0, 2) -ieq $workFull.Substring(0, 2)) {
+      if ($destFull -ieq $workFull -or $destFull.StartsWith($workFull + '\')) {
+        $issues.Add([pscustomobject]@{ Key='destinationFolder'; Message="Com limpeza ativa, a pasta de resultados não pode ficar dentro de $work; a limpeza pode apagar a cópia." })
       }
     }
   }
@@ -474,8 +474,8 @@ function Get-SessionWorkflowIssues {
 function Get-SessionImpact {
   param([string]$Mode, $Values)
   $items = New-Object System.Collections.Generic.List[object]
-  $wamp = ([string]$Values['wampFolder']).Trim()
-  if (-not $wamp) { $wamp = 'C:\wamp64\www' }
+  $work = ([string]$Values['workFolder']).Trim()
+  if (-not $work) { $work = 'C:\wamp64\www' }
   $source = ([string]$Values['sourceFolder']).Trim()
   $dbFile = ([string]$Values['dbFile']).Trim()
   $destination = ([string]$Values['destinationFolder']).Trim()
@@ -485,20 +485,20 @@ function Get-SessionImpact {
   $noCopyAndCleanup = ($Mode -eq 'finish' -and -not $copyBack -and $cleanup)
   if ($Mode -eq 'setup') {
     if ($cleanup) {
-      $items.Add([pscustomobject]@{ Severity='warning'; Text="A limpeza apaga TODOS os projetos em $wamp (inclusive os não copiados), seus bancos, as pastas listadas em cleanup-folders.txt, o perfil ALUNO, as áreas públicas e a lixeira." })
+      $items.Add([pscustomobject]@{ Severity='warning'; Text="A limpeza apaga SOMENTE as pastas listadas em cleanup-folders.txt (incluindo WAMP, pastas públicas e perfil do usuário, se estiverem no arquivo), remove os bancos dos projetos em $work e esvazia a lixeira." })
     } else { $items.Add([pscustomobject]@{ Severity='info'; Text='A limpeza do computador não será executada.' }) }
     $items.Add([pscustomobject]@{ Severity='info'; Text=$(if ($Values['startWamp'] -eq $true) { 'O WAMP será iniciado e o console aguarda o MySQL.' } else { 'O WAMP não será iniciado; o MySQL precisa estar ligado para importar ou remover bancos.' }) })
     $items.Add([pscustomobject]@{ Severity='info'; Text=$(if ($Values['importDb'] -eq $true) { if ($dbFile) { "O banco '$dbFile' será importado." } else { 'O único .sql encontrado será importado.' } } else { 'Nenhum banco será importado.' }) })
     $items.Add([pscustomobject]@{ Severity=$(if ($Values['syncExtensions'] -eq $true) { 'warning' } else { 'info' }); Text=$(if ($Values['syncExtensions'] -eq $true) { 'As extensões do VS Code serão sincronizadas com extensions.txt: as que não estão na lista serão desinstaladas e as que faltam serão instaladas.' } else { 'As extensões do VS Code não serão alteradas.' }) })
-    if ($copy) { $items.Add([pscustomobject]@{ Severity='info'; Text="Apenas a pasta da prova escolhida será copiada para $wamp." }) }
-    else { $items.Add([pscustomobject]@{ Severity='info'; Text='A prova não será copiada para o WAMP.' }) }
+    if ($copy) { $items.Add([pscustomobject]@{ Severity='info'; Text="Apenas a pasta de origem da prova escolhida será copiada para $work." }) }
+    else { $items.Add([pscustomobject]@{ Severity='info'; Text="A prova não será copiada para $work." }) }
     if ($Values['openInVscode'] -eq $true) {
       $items.Add([pscustomobject]@{ Severity=$(if ($copy) { 'info' } else { 'warning' }); Text=$(if ($copy) { 'O projeto copiado será aberto no VS Code.' } else { 'O VS Code não abre porque a cópia está desligada.' }) })
     }
     $needsSource = $Values['removeMacosJunk'] -eq $true -or $Values['importDb'] -eq $true -or $copy
-    if ($needsSource -and -not $source) { $items.Add([pscustomobject]@{ Severity='warning'; Text='O console pedirá o nome da pasta da prova.' }) }
+    if ($needsSource -and -not $source) { $items.Add([pscustomobject]@{ Severity='warning'; Text='O console pedirá o nome da pasta de origem da prova (relativa aos scripts).' }) }
     if ($Values['removeMacosJunk'] -eq $true) {
-      $items.Add([pscustomobject]@{ Severity='info'; Text='Os metadados do macOS (.DS_Store, arquivos ._*, .Spotlight-V100, .Trashes e similares) serão removidos da pasta da prova, mesmo que a limpeza do computador esteja desligada.' })
+      $items.Add([pscustomobject]@{ Severity='info'; Text='Os metadados do macOS (.DS_Store, arquivos ._*, .Spotlight-V100, .Trashes e similares) serão removidos da pasta de origem da prova, mesmo que a limpeza do computador esteja desligada.' })
     }
     if ($Values['monitorProcesses'] -ne $true -and $Values['monitorExternalDrive'] -ne $true) {
       $items.Add([pscustomobject]@{ Severity='info'; Text='O monitor não será iniciado.' })
@@ -508,13 +508,13 @@ function Get-SessionImpact {
     }
   } else {
     if ($copyBack) {
-      $items.Add([pscustomobject]@{ Severity='info'; Text=$(if ($destination) { "Apenas um projeto do WAMP será copiado para '$destination' no pendrive." } else { 'Apenas um projeto do WAMP será copiado para uma pasta de resultados escolhida no console.' }) })
-      if (-not $source) { $items.Add([pscustomobject]@{ Severity='info'; Text='O console pedirá qual projeto do www copiar.' }) }
-      if ($cleanup -and -not $destination) { $items.Add([pscustomobject]@{ Severity='warning'; Text="O console perguntará a pasta de resultados; escolha fora de $wamp e das pastas apagadas pela limpeza." }) }
-    } else { $items.Add([pscustomobject]@{ Severity='warning'; Text='O projeto do WAMP não será copiado de volta para o pendrive.' }) }
-    if ($noCopyAndCleanup) { $items.Add([pscustomobject]@{ Severity='danger'; Text='O projeto será apagado do www sem cópia. Esta ação não pode ser desfeita.' }) }
+      $items.Add([pscustomobject]@{ Severity='info'; Text=$(if ($destination) { "Apenas um projeto de $work será copiado para '$destination' no pendrive." } else { "Apenas um projeto de $work será copiado para uma pasta de resultados escolhida no console." }) })
+      if (-not $source) { $items.Add([pscustomobject]@{ Severity='info'; Text="O console pedirá qual projeto de $work copiar." }) }
+      if ($cleanup -and -not $destination) { $items.Add([pscustomobject]@{ Severity='warning'; Text="O console perguntará a pasta de resultados; escolha fora de $work e das pastas listadas em cleanup-folders.txt." }) }
+    } else { $items.Add([pscustomobject]@{ Severity='warning'; Text="O projeto em $work não será copiado de volta para o pendrive." }) }
+    if ($noCopyAndCleanup) { $items.Add([pscustomobject]@{ Severity='danger'; Text="O projeto em $work pode ser apagado pela limpeza sem cópia (se a pasta estiver em cleanup-folders.txt). Esta ação não pode ser desfeita." }) }
     if ($cleanup) {
-      $items.Add([pscustomobject]@{ Severity='warning'; Text="A limpeza apaga TODOS os projetos em $wamp (inclusive os não copiados), seus bancos, as pastas listadas em cleanup-folders.txt, o perfil ALUNO, as áreas públicas e a lixeira." })
+      $items.Add([pscustomobject]@{ Severity='warning'; Text="A limpeza apaga SOMENTE as pastas listadas em cleanup-folders.txt (incluindo WAMP, pastas públicas e perfil do usuário, se estiverem no arquivo), remove os bancos dos projetos em $work e esvazia a lixeira." })
     } else { $items.Add([pscustomobject]@{ Severity='info'; Text='A limpeza do computador não será executada.' }) }
     if ($Values['syncExtensions'] -eq $true) {
       $items.Add([pscustomobject]@{ Severity='warning'; Text='As extensões do VS Code serão sincronizadas com extensions.txt: as que não estão na lista serão desinstaladas.' })
@@ -691,7 +691,7 @@ function Get-SessionChildEnvironment {
   foreach ($key in $BaseEnvironment.Keys) {
     $upper = ([string]$key).ToUpperInvariant()
     if ($upper -eq 'PATH') { if (-not $basePath) { $basePath = [string]$BaseEnvironment[$key] }; continue }
-    if ($upper.StartsWith('CFG_') -or $upper.StartsWith('SESSIONAPP_') -or $upper -eq 'WAMP_AUTOSTART' -or $upper -eq 'DB_FILE' -or $upper -eq 'SOURCE_FOLDER' -or $upper -eq 'WAMP_WWW' -or $upper -in @('SETUP_WAMP_SKIP_MONITOR','SETUP_WAMP_SKIP_CODE_LAUNCH','SETUP_WAMP_SKIP_RECYCLE_BIN','CLEANUP_WAMP_NO_PAUSE','IMPORT_DATABASE_NO_PAUSE','START_WAMP_NO_PAUSE','USER_PROFILE_ROOT','DOC_PATH','DOCS_PATH','ALUNO_PROFILE','EXTENSION_LIST','CLEANUP_FOLDER_LIST')) { continue }
+    if ($upper.StartsWith('CFG_') -or $upper.StartsWith('SESSIONAPP_') -or $upper -eq 'WAMP_AUTOSTART' -or $upper -eq 'DB_FILE' -or $upper -eq 'SOURCE_FOLDER' -or $upper -eq 'WAMP_WWW' -or $upper -eq 'WORK_FOLDER' -or $upper -in @('SETUP_WAMP_SKIP_MONITOR','SETUP_WAMP_SKIP_CODE_LAUNCH','SETUP_WAMP_SKIP_RECYCLE_BIN','CLEANUP_WAMP_NO_PAUSE','IMPORT_DATABASE_NO_PAUSE','START_WAMP_NO_PAUSE','USER_PROFILE_ROOT','DOC_PATH','DOCS_PATH','ALUNO_PROFILE','EXTENSION_LIST','CLEANUP_FOLDER_LIST')) { continue }
     $environment[$key] = $BaseEnvironment[$key]
   }
   foreach ($setting in $script:UiSettings) {
@@ -699,7 +699,7 @@ function Get-SessionChildEnvironment {
       $environment[$setting.Env] = if ($Values[$setting.Key] -eq $true) { '1' } else { '0' }
     } else {
       $text = ([string]$Values[$setting.Key]).Trim()
-      if ($setting.Key -eq 'wampFolder') { $environment[$setting.Env] = if ($text) { $text } else { 'C:\wamp64\www' } }
+      if ($setting.Key -eq 'workFolder') { $environment[$setting.Env] = if ($text) { $text } else { 'C:\wamp64\www' } }
       elseif ($text) { $environment[$setting.Env] = $text }
     }
   }

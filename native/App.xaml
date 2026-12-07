@@ -505,10 +505,10 @@
        <Grid>
         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
         <StackPanel>
-         <TextBlock Text="Copiar a prova para o WAMP" Style="{StaticResource CardTitle}"/>
-         <TextBlock Text="Copia apenas a pasta da prova escolhida para o www." Style="{StaticResource CardHint}"/>
+         <TextBlock Text="Copiar a prova para a pasta do aluno" Style="{StaticResource CardTitle}"/>
+         <TextBlock Text="Copia apenas a pasta de origem escolhida para a pasta de trabalho do aluno." Style="{StaticResource CardHint}"/>
         </StackPanel>
-        <CheckBox x:Name="copyProjectCheck" Grid.Column="1" Style="{StaticResource SwitchToggle}" AutomationProperties.Name="Copiar a prova para o WAMP"/>
+        <CheckBox x:Name="copyProjectCheck" Grid.Column="1" Style="{StaticResource SwitchToggle}" AutomationProperties.Name="Copiar a prova para a pasta do aluno"/>
        </Grid>
       </Border>
 
@@ -567,7 +567,7 @@
          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
          <StackPanel>
           <TextBlock Text="Copiar o projeto de volta" Style="{StaticResource CardTitle}"/>
-          <TextBlock Text="Salva um projeto do WAMP no pendrive antes da limpeza." Style="{StaticResource CardHint}"/>
+          <TextBlock Text="Salva um projeto da pasta de trabalho do aluno no pendrive antes da limpeza." Style="{StaticResource CardHint}"/>
          </StackPanel>
          <CheckBox x:Name="copyProjectBackCheck" Grid.Column="1" Style="{StaticResource SwitchToggle}" AutomationProperties.Name="Copiar o projeto de volta"/>
         </Grid>

@@ -32,7 +32,8 @@ if defined SETTINGS_ERROR (
 
 setlocal enabledelayedexpansion
 
-if not defined WAMP_WWW set "WAMP_WWW=C:\wamp64\www"
+if not defined WORK_FOLDER if defined WAMP_WWW set "WORK_FOLDER=%WAMP_WWW%"
+if not defined WORK_FOLDER set "WORK_FOLDER=C:\wamp64\www"
 REM Pendrive = drive where this script lives
 set "DISK=%~d0"
 
@@ -41,14 +42,14 @@ REM Steps 1-3: Copy the project back to the pendrive (setting: copyProjectBack)
 REM ========================================
 if "%CFG_COPY_BACK%"=="0" (
     echo Copying the project back is disabled in settings.json. Skipping.
-    if not "%CFG_CLEANUP%"=="0" echo WARNING: Cleanup will delete the project from %WAMP_WWW% without a copy.
+    if not "%CFG_CLEANUP%"=="0" echo WARNING: Cleanup may delete the project from %WORK_FOLDER% without a copy (if listed in cleanup-folders.txt).
     goto :after_copy
 )
 
-REM Step 1: Pick the project (settings.json sourceFolder or SOURCE_FOLDER, otherwise scan www)
+REM Step 1: Pick the project (settings.json sourceFolder or SOURCE_FOLDER, otherwise scan WORK_FOLDER)
 if defined SOURCE_FOLDER (
-    if not exist "%WAMP_WWW%\%SOURCE_FOLDER%\" (
-        echo ERROR: Project folder not found: %WAMP_WWW%\%SOURCE_FOLDER%
+    if not exist "%WORK_FOLDER%\%SOURCE_FOLDER%\" (
+        echo ERROR: Project folder not found: %WORK_FOLDER%\%SOURCE_FOLDER%
         pause
         exit /b 1
     )
@@ -58,13 +59,13 @@ if defined SOURCE_FOLDER (
 )
 
 set COUNT=0
-for /d %%D in ("%WAMP_WWW%\*") do (
+for /d %%D in ("%WORK_FOLDER%\*") do (
     set /a COUNT+=1
     set "PROJECT_!COUNT!=%%~nxD"
 )
 
 if %COUNT%==0 (
-    echo No project folder found in %WAMP_WWW%. Nothing to copy.
+    echo No project folder found in %WORK_FOLDER%. Nothing to copy.
     pause
     exit /b 1
 )
@@ -73,7 +74,7 @@ if %COUNT%==1 (
     set "CHOICE=1"
     echo Found project: !PROJECT_1!
 ) else (
-    echo Projects found in %WAMP_WWW%:
+    echo Projects found in %WORK_FOLDER%:
     for /l %%I in (1,1,%COUNT%) do echo   %%I^) !PROJECT_%%I!
     set /p "CHOICE=Choose the project number to copy: "
 )
@@ -108,8 +109,8 @@ set "DEST=%DISK%\%DEST_NAME%\%PROJECT%"
 
 REM Step 3: Copy (robocopy exit codes below 8 mean success)
 echo.
-echo Copying "%WAMP_WWW%\%PROJECT%" to "%DEST%"...
-robocopy "%WAMP_WWW%\%PROJECT%" "%DEST%" /E /COPY:DAT /R:2 /W:1 /NFL /NDL /NJH /NJS /NP
+echo Copying "%WORK_FOLDER%\%PROJECT%" to "%DEST%"...
+robocopy "%WORK_FOLDER%\%PROJECT%" "%DEST%" /E /COPY:DAT /R:2 /W:1 /NFL /NDL /NJH /NJS /NP
 if %ERRORLEVEL% GEQ 8 (
     echo ERROR: Copy failed. Cleanup NOT executed.
     pause
