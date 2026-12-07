@@ -14,9 +14,9 @@ O script prepara os computadores do laboratório antes da prova: limpa arquivos 
 
 ## Scripts e arquivos
 
-- **`Zelador.cmd`**: executável/launcher do aplicativo nativo na raiz. Não instala nada.
-- **`native/`**: aplicativo WPF (`SessionApp.ps1`, `SessionApp.Core.ps1`, `App.xaml`, `zelador.png`).
-- **`bin/`**: scripts de automação (`setup_session.bat`, `finish_session.bat`, `cleanup_wamp.bat`, `import_database.bat`, `start_wamp.bat`, `Read-Settings.ps1`, `Monitor.ps1`, `MONITOR.md`).
+- **`Zelador.lnk`**: atalho portátil na raiz com o ícone do Zelador, apontando para `bin\Zelador.cmd`. Não instala nada.
+- **`native/`**: aplicativo WPF (`SessionApp.ps1`, `SessionApp.Core.ps1`, `App.xaml`, `zelador.png`, `zelador.ico`).
+- **`bin/`**: launcher (`Zelador.cmd`) e scripts de automação (`setup_session.bat`, `finish_session.bat`, `cleanup_wamp.bat`, `import_database.bat`, `start_wamp.bat`, `Read-Settings.ps1`, `Monitor.ps1`, `MONITOR.md`).
 - **`config/`**: arquivos de configuração (`settings.json` opcional, `settings.example.json`, `cleanup-folders.txt`, `extensions.txt`, `monitored-processes.txt`). O aplicativo tem um botão para abrir cada lista.
 
 Módulos opcionais: se `cleanup_wamp.bat`, `start_wamp.bat` ou `import_database.bat` não existir, o setup avisa e pula a etapa (o `import_database.bat` precisa do `start_wamp.bat`). Um módulo presente que falha no setup interrompe o workflow. No cleanup, falha ao remover um banco é aviso; a limpeza de arquivos continua. O `settings.json` só pode existir junto com o `Read-Settings.ps1`.
@@ -39,15 +39,15 @@ Módulos opcionais: se `cleanup_wamp.bat`, `start_wamp.bat` ou `import_database.
 
 ### Aplicativo Zelador (recomendado)
 
-1. Copie para a raiz do pendrive: `Zelador.cmd` e as pastas `native/`, `bin/` e `config/`.
-2. Dê duplo clique em `Zelador.cmd`.
+1. Copie para a raiz do pendrive: `Zelador.lnk` e as pastas `native/`, `bin/` e `config/` (ou extraia o `.zip` da release).
+2. Dê duplo clique em `Zelador.lnk` (ou execute `bin\Zelador.cmd`).
 3. Escolha **Preparar sessão** ou **Encerrar sessão**.
 4. Edite a configuração na janela. Alterações são salvas automaticamente ao sair do campo, ao marcar uma opção ou após uma pequena pausa.
 5. Confirme o impacto. O console abre em uma janela separada e visível; o aplicativo acompanha somente o processo `cmd` e informa o código de saída observado.
 
-A pasta de origem da prova (`sourceFolder`) é relativa à raiz do Zelador (ao lado do `Zelador.cmd`). No encerramento, a pasta de resultados é criada na raiz do pendrive: `<letra>:\<destinationFolder>\<projeto>`.
+A pasta de origem da prova (`sourceFolder`) é relativa à raiz do Zelador (ao lado do `Zelador.lnk`). No encerramento, a pasta de resultados é criada na raiz do pendrive: `<letra>:\<destinationFolder>\<projeto>`.
 
-O aplicativo exige Windows x64 com Windows PowerShell 5.1. Não há instalador, servidor, pacote externo, fonte externa ou acesso à rede. O `Zelador.cmd` usa o PowerShell do sistema em `%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe`.
+O aplicativo exige Windows x64 com Windows PowerShell 5.1. Não há instalador, servidor, pacote externo, fonte externa ou acesso à rede. O `bin\Zelador.cmd` usa o PowerShell do sistema em `%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe`.
 
 ### Execução manual
 
@@ -65,13 +65,15 @@ Execute `bin\cleanup_wamp.bat`. Ele limpa apenas as pastas de `config\cleanup-fo
 
 ```
 Pendrive (E:\ ou F:\)
-├── Zelador.cmd
+├── Zelador.lnk
 ├── native/
 │   ├── SessionApp.ps1
 │   ├── SessionApp.Core.ps1
 │   ├── App.xaml
+│   ├── zelador.ico
 │   └── zelador.png
 ├── bin/
+│   ├── Zelador.cmd
 │   ├── setup_session.bat
 │   ├── finish_session.bat
 │   ├── cleanup_wamp.bat

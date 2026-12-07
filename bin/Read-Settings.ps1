@@ -20,6 +20,7 @@ param(
 
 # JSON setting name -> environment variable and expected JSON type.
 $SettingDefinitions = @{
+    version              = @{ Env = 'ZELADOR_VERSION';        Type = 'string' }
     cleanup              = @{ Env = 'CFG_CLEANUP';            Type = 'bool' }
     syncExtensions       = @{ Env = 'CFG_SYNC_EXTENSIONS';    Type = 'bool' }
     workFolder           = @{ Env = 'WORK_FOLDER';            Type = 'string' }
