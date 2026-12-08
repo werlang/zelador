@@ -1,222 +1,126 @@
 # Zelador
 
-Automação para preparar e encerrar sessões de provas práticas em computadores de laboratório.
+**Prepare e encerre provas práticas no laboratório em poucos cliques — direto do pendrive, sem instalar nada.**
 
-Inclui o **Zelador**, um aplicativo desktop nativo, offline e sem instalação para Windows x64, feito em Windows PowerShell 5.1/WPF. Ele edita o `config/settings.json` e abre os scripts de `bin/` em um console separado.
+O **Zelador** é um aplicativo portátil para Windows feito para professores que aplicam provas práticas em laboratórios de informática. Ele tem uma interface visual com interruptores simples onde você liga apenas o que faz sentido para a sua disciplina: um professor de Lógica de Programação pode desativar o WAMP e o banco de dados, enquanto um professor de Desenvolvimento Web pode deixar tudo ligado para subir o ambiente completo automaticamente.
 
-## Propósito
+![Interface do Zelador](docs/preview.png)
 
-O script prepara os computadores do laboratório antes da prova: limpa arquivos de sessões anteriores e instala os arquivos da prova.
+---
 
-- **Quando usar**: antes de aplicar provas práticas nos laboratórios.
-- **Ambiente**: WAMP64 para desenvolvimento web (PHP/MySQL).
-- **Segurança**: os cabos de rede são removidos fisicamente dos PCs durante a prova.
+## O que o Zelador faz por você
 
-## Scripts e arquivos
+Você marca na tela exatamente o que quer usar e o Zelador cuida do resto:
 
-- **`Zelador.exe`**: launcher portátil na raiz com o ícone do Zelador embutido, que executa `bin\Zelador.cmd`. Não instala nada.
-- **`native/`**: aplicativo WPF (`SessionApp.ps1`, `SessionApp.Core.ps1`, `App.xaml`, `zelador.png`, `zelador.ico`).
-- **`bin/`**: launcher (`Zelador.cmd`) e scripts de automação (`setup_session.bat`, `finish_session.bat`, `cleanup_wamp.bat`, `import_database.bat`, `start_wamp.bat`, `Read-Settings.ps1`, `Monitor.ps1`, `MONITOR.md`).
-- **`config/`**: arquivos de configuração (`settings.json` opcional, `settings.example.json`, `cleanup-folders.txt`, `extensions.txt`, `monitored-processes.txt`). O aplicativo tem um botão para abrir cada lista.
+- **Limpa o computador**: remove arquivos de aulas e provas anteriores nas pastas que você configurar (Downloads, Documentos, Área de Trabalho, pastas públicas, pasta de trabalho etc.) e esvazia a lixeira.
+- **Copia a prova do pendrive**: leva a pasta da prova direto para a pasta de trabalho do aluno no computador (ex.: `C:\wamp64\www` ou `C:\provas`), removendo automaticamente arquivos ocultos de macOS (`.DS_Store`, `._*`) se você preparou o pendrive em um Mac.
+- **Prepara o ambiente web (opcional)**: inicia o WAMP/MySQL e importa automaticamente o arquivo `.sql` da prova.
+- **Padroniza o VS Code**: remove todas as extensões que não estejam na sua lista permitida (`extensions.txt`) — incluindo assistentes de IA — e instala as que estiverem faltando.
+- **Abre o VS Code pronto para o aluno**: ao terminar a preparação, o VS Code já abre diretamente na pasta da prova.
+- **Monitora a sessão em segundo plano (opcional)**: roda discretamente em background e gera um relatório em JSON registrando se algum pendrive/dispositivo externo foi conectado durante a prova ou se algum programa monitorado (como Ollama, LM Studio ou outros que você listar) foi aberto.
+- **Recolhe a prova e limpa a máquina no final**: ao encerrar a sessão, copia o projeto resolvido pelo aluno + o relatório do monitor para o seu pendrive e limpa o computador para a próxima turma.
 
-Módulos opcionais: se `cleanup_wamp.bat`, `start_wamp.bat` ou `import_database.bat` não existir, o setup avisa e pula a etapa (o `import_database.bat` precisa do `start_wamp.bat`). Um módulo presente que falha no setup interrompe o workflow. No cleanup, falha ao remover um banco é aviso; a limpeza de arquivos continua. O `settings.json` só pode existir junto com o `Read-Settings.ps1`.
+---
 
-| Etapa | Script | Ação |
-|-------|--------|------|
-| 1 | cleanup | Remove os bancos dos projetos na pasta de trabalho (`workFolder`) |
-| 2 | cleanup | Limpa somente as pastas listadas em `cleanup-folders.txt` (WAMP, usuário atual, pastas públicas e perfil) |
-| 3 | cleanup | Sincroniza extensões do VS Code (também roda sozinho com `cleanup=false` e `syncExtensions=true`) |
-| 4 | cleanup | Esvazia a lixeira |
-| 5 | setup | Inicia o WAMP |
-| 6 | setup | Remove metadados do macOS, importa o banco e copia a prova para `workFolder` |
-| 7 | setup | Inicia o monitor |
-| 8 | setup | Abre o VS Code |
-| 9 | finish | Copia o projeto de volta para o pendrive |
-| 10 | finish | Encerra o monitor e grava o log |
-| 11 | finish | Limpa o computador |
+## Passo a passo para o professor
 
-## Como usar
+### 1. Antes da prova (no seu computador)
 
-### Aplicativo Zelador (recomendado)
+1. **Baixe a versão mais recente** na página de [Releases](https://github.com/werlang/zelador/releases) (arquivo `Zelador-vX.Y.Z.zip`).
+2. **Extraia o conteúdo do `.zip` no seu pendrive** (por exemplo, na raiz ou dentro de uma pasta `Zelador`).
+3. **Coloque a pasta da prova na raiz do pendrive** (ex.: `E:\prova-php-01\`).
+4. **Abra o `Zelador.exe`** com um duplo clique e configure os interruptores para o estilo da sua prova:
+   - Tudo o que você altera é salvo automaticamente no pendrive (`config/settings.json`).
+   - Se quiser ajustar quais pastas são limpas, quais extensões do VS Code são permitidas ou quais programas são monitorados, clique nos botões **Abrir `cleanup-folders.txt`**, **Abrir `extensions.txt`** e **Abrir `monitored-processes.txt`** dentro da própria interface.
 
-1. Copie para a raiz do pendrive: `Zelador.exe` e as pastas `native/`, `bin/` e `config/` (ou extraia o `.zip` da release).
-2. Dê duplo clique em `Zelador.exe` (ou execute `bin\Zelador.cmd`).
-3. Escolha **Preparar sessão** ou **Encerrar sessão**.
-4. Edite a configuração na janela. Alterações são salvas automaticamente ao sair do campo, ao marcar uma opção ou após uma pequena pausa.
-5. Confirme o impacto. O console abre em uma janela separada e visível; o aplicativo acompanha somente o processo `cmd` e informa o código de saída observado.
+Exemplo de como fica o seu pendrive:
 
-A pasta de origem da prova (`sourceFolder`) é relativa à raiz do pendrive (`<letra>:\<sourceFolder>`), assim como a pasta de resultados no encerramento (`<letra>:\<destinationFolder>\<projeto>`).
-
-O aplicativo exige Windows x64 com Windows PowerShell 5.1. Não há instalador, servidor, pacote externo, fonte externa ou acesso à rede. O `bin\Zelador.cmd` usa o PowerShell do sistema em `%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe`.
-
-### Execução manual
-
-1. Remova o cabo de rede.
-2. Insira o pendrive.
-3. Execute `bin\setup_session.bat` (ou use o aplicativo).
-4. Digite a pasta da prova quando solicitado, se `sourceFolder` não estiver definido.
-5. Aguarde a conclusão.
-
-### Só limpar
-
-Execute `bin\cleanup_wamp.bat`. Ele limpa apenas as pastas de `config\cleanup-folders.txt`, remove bancos, sincroniza extensões e esvazia a lixeira.
-
-### Estrutura do pendrive
-
-```
-Pendrive (E:\ ou F:\)
+```text
+Pendrive (E:\)
 ├── Zelador.exe
-├── native/
-│   ├── SessionApp.ps1
-│   ├── SessionApp.Core.ps1
-│   ├── App.xaml
-│   ├── zelador.ico
-│   └── zelador.png
 ├── bin/
-│   ├── Zelador.cmd
-│   ├── setup_session.bat
-│   ├── finish_session.bat
-│   ├── cleanup_wamp.bat
-│   ├── import_database.bat
-│   ├── start_wamp.bat
-│   ├── Monitor.ps1
-│   ├── MONITOR.md
-│   └── Read-Settings.ps1
 ├── config/
-│   ├── settings.json             opcional
-│   ├── settings.example.json
-│   ├── extensions.txt
-│   ├── cleanup-folders.txt
-│   └── monitored-processes.txt
-└── prova-php-01/
+│   ├── settings.json           (criado automaticamente ao configurar)
+│   ├── extensions.txt          (extensões permitidas no VS Code)
+│   ├── cleanup-folders.txt     (pastas que serão limpas)
+│   └── monitored-processes.txt (programas observados pelo monitor)
+├── native/
+└── prova-php-01/               (pasta com os arquivos da sua prova)
+    ├── index.php
+    └── banco.sql               (opcional, importado automaticamente se ligado)
 ```
 
-## Aplicativo nativo
+> **Dica:** Configure uma vez no seu computador (ou no primeiro PC do laboratório) antes de passar nos demais. Como a configuração fica salva no pendrive, nas próximas máquinas é só clicar em **Preparar sessão**.
 
-### Interface e confirmação
+---
 
-- “Zelador” no topo, faixa pine e ação principal verde. Em 760×535 a primeira configuração editável e a ação principal aparecem juntas; a lista longa de impacto fica em **Ver todos os efeitos**.
-- Cada opção é um cartão com um interruptor. Campos de pasta e botões de lista (**Abrir extensions.txt**, **Abrir cleanup-folders.txt**, **Abrir monitored-processes.txt**) só ficam ativos quando a opção booleana que os usa está ligada; desligada, o bloco fica esmaecido.
-- A confirmação de limpeza é sempre exibida. Quando `copyProjectBack` é `false` e `cleanup` é `true`, o botão de encerrar só é liberado após marcar explicitamente que o projeto será apagado sem cópia. **Cancelar** é o foco/padrão.
-- O aplicativo não fecha durante a execução do workflow. Ao fechar, tenta salvar; se não conseguir, continua aberto para tentar de novo.
-- O fixture/captura é sempre inerte: nunca inicia um workflow.
+### 2. Na hora da prova (em cada PC do laboratório)
 
-### Configuração e conflitos
+1. Desconecte o cabo de rede do computador (se a sua prova for offline).
+2. Conecte o pendrive.
+3. Dê duplo clique em **`Zelador.exe`**.
+4. Confira se a opção **Preparar sessão** está marcada e clique em **Preparar sessão** no canto inferior direito.
+5. Revise o resumo na janela de confirmação e confirme.
+6. Aguarde o processo terminar — o terminal fecha sozinho quando tudo dá certo e o VS Code já abre na pasta da prova.
+7. Feche o Zelador, ejete o pendrive e siga para o próximo computador.
 
-- As 14 chaves do `settings.json` são cobertas. Chaves desconhecidas e valores conhecidos não editados são preservados. `null`, ausência e texto em branco usam o padrão documentado.
-- O parser é estrito: JSON com vírgula final, comentários, aspas simples, `NaN`, `Infinity`, `0x10`, `01`, `undefined`, chave sem aspas ou escape inválido é recusado. Um arquivo inválido nunca é sobrescrito; corrija fora do aplicativo e use **Recarregar**.
-- Textos com aspas, quebras de linha ou caracteres reinterpretáveis pelos `.bat` (`%`, `!`, `&`, `|`, `<`, `>`, `^`, `(`, `)`) são recusados no campo.
-- UTF-8 com ou sem BOM é lido e preservado. UTF-16/UTF-32 é recusado.
-- Antes de salvar, a revisão do arquivo é comparada com a última leitura. Se outro programa alterou o arquivo, o salvamento é recusado e o arquivo externo permanece. O aplicativo oferece **Recarregar**.
-- A gravação usa um temporário na mesma pasta e `File.Replace` com backup no Windows. O hash dos bytes realmente deslocados é comparado à revisão confirmada. Em conflito, o `.bak` exato é preservado e o caminho é informado; o aplicativo não faz rollback inseguro por cima de um terceiro escritor. Arquivos de sistema sem a primitiva segura fazem o salvamento falhar com o original preservado.
-- A primeira criação de `settings.json` usa `File.Move` sem sobrescrever, de modo que um arquivo criado por outro programa nunca é adotado silenciosamente. Se o arquivo aparecer depois da confirmação, a execução para e pede nova confirmação.
+---
 
-### Execução segura
+### 3. Depois da prova (recolhendo a entrega)
 
-- O aplicativo inicia apenas `.\setup_session.bat` ou `.\finish_session.bat` na pasta do projeto, via `cmd.exe` do sistema, com console visível e interativo. Nenhum valor de configuração vai na linha de comando.
-- Um mutex impede execução duplicada. O `settings.json` é aberto com `FileShare.Read` antes do início e mantido travado até o processo `cmd` terminar.
-- O ambiente do filho é canônico: os valores confirmados de todas as 14 chaves são preseedados, variáveis internas herdadas são removidas e o diretório do Windows PowerShell é prependado ao `PATH`. `NoDefaultCurrentDirectoryInExePath=1` evita resolução de executáveis a partir do pendrive.
-- O código de saída relatado é o observado no processo `cmd`. O aplicativo nunca declara que a prova foi preparada ou encerrada com sucesso.
-- O log do monitor, quando houver monitor ativo e a exportação for concluída, fica na cópia do projeto; com `copyProjectBack=false`, fica na pasta do executável/scripts, não necessariamente na raiz do pendrive.
-- Se a limpeza estiver ativa, a pasta de resultados não pode ficar dentro do www na mesma unidade; a confirmação anterior e a trava de revisão impedem que uma alteração externa troque a ação destrutiva confirmada.
+1. Conecte o pendrive no computador do aluno.
+2. Abra o **`Zelador.exe`**.
+3. Selecione o modo **Encerrar sessão** no topo da janela.
+4. Clique em **Encerrar sessão** e confirme.
+5. Ao terminar, você encontrará no seu pendrive (dentro da pasta de resultados escolhida, ex.: `E:\resultados\prova-php-01\`):
+   - Os **arquivos do projeto resolvido pelo aluno**;
+   - O **relatório JSON do monitor** (se o monitoramento estava ligado), indicando se algum dispositivo externo foi plugado ou se algum processo monitorado foi aberto durante a prova.
+6. O computador já fica limpo e pronto para a próxima aula.
 
-### Captura e testes inertes
+---
 
-Capture sem abrir janela interativa e sem iniciar workflow:
+## Exemplos de configuração por disciplina
 
-```powershell
-powershell.exe -NoLogo -NoProfile -STA -ExecutionPolicy Bypass -File native\SessionApp.ps1 `
-  -FixtureRoot C:\temp\pre-test-fixture -CaptureOut C:\temp\pre-test-capture.png -Inert
-```
+| Perfil da prova | O que ligar | O que pode desligar |
+|-----------------|-------------|---------------------|
+| **Lógica / Algoritmos (Python, C, JS)** | Limpar computador, Sincronizar extensões, Copiar prova, Abrir no VS Code, Monitoramento, Copiar projeto de volta | Iniciar WAMP, Importar banco |
+| **Desenvolvimento Web (PHP + MySQL)** | Todas as opções ligadas (WAMP + importação automática do `.sql` + pasta `C:\wamp64\www`) | — |
+| **Só limpar o laboratório** | Limpar computador, Sincronizar extensões | WAMP, Importar banco, Copiar prova, Monitoramento, Abrir no VS Code |
 
-- `FixtureRoot` deve ser uma cópia descartável, nunca o projeto real. O aplicativo recusa a raiz do projeto.
-- Em Windows/WPF, a captura usa a mesma `Load-Settings`/`Wire-UI`, faz uma edição de fixture com salvamento real, chama `Measure`/`Arrange`/`UpdateLayout` e grava `<base>-900x680.png` e `<base>-760x535.png`, além de `<base>.json`.
-- Fora do Windows, ou sem WPF, a captura grava somente `<base>.json` com `RenderMode=json-fallback`, `WpfRendered=false` e a evidência da edição de fixture. Nenhum batch é executado.
+> Se você desligar uma opção, os campos dependentes dela ficam desativados automaticamente na tela — sem risco de confusão.
 
-Testes puros:
+---
 
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File native\SessionApp.Tests.ps1
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests\Read-Settings.Tests.ps1
-```
+## Personalizando as 3 listas
 
-## Configurações (settings.json)
+Dentro do próprio Zelador existem botões que abrem cada arquivo no Bloco de Notas:
 
-O `setup_session.bat` e o `finish_session.bat` leem um `settings.json` opcional. Sem o arquivo, ou sem uma chave, vale o padrão: tudo habilitado. Valores inválidos param o script com erro; chaves desconhecidas geram aviso.
+- **`config/extensions.txt`** — lista de extensões permitidas no VS Code (um ID por linha, ex.: `ms-python.python`). Tudo o que estiver instalado fora dessa lista é removido; o que faltar é instalado.
+- **`config/cleanup-folders.txt`** — lista exata das pastas que o Zelador apaga na limpeza. **Se uma pasta não estiver nesse arquivo, ela não é tocada.** Linhas começando com `#` são ignoradas.
+- **`config/monitored-processes.txt`** — nomes de programas (sem `.exe`) que o monitor observa durante a prova (ex.: `ollama`, `LM Studio`, `llama-server`). O monitor não bloqueia programas; ele apenas registra horários de abertura e fechamento no JSON. Para detalhes do formato do relatório, veja [`bin/MONITOR.md`](bin/MONITOR.md).
 
-| Chave | Tipo | Padrão | Script | O que faz |
-|-------|------|--------|--------|-----------|
-| `cleanup` | boolean | `true` | setup, finish | Executa o `cleanup_wamp.bat`; somente as pastas listadas em `cleanup-folders.txt` são apagadas |
-| `syncExtensions` | boolean | `true` | setup, finish | Sincroniza as extensões do VS Code com `extensions.txt`, mesmo com `cleanup=false` |
-| `workFolder` | string | `C:\wamp64\www` | setup, finish | Pasta no computador onde o aluno fará a prova (ex.: `C:\wamp64\www`, `C:\provas`) |
-| `sourceFolder` | string | pergunta | setup, finish | Pasta de origem da prova na raiz do pendrive |
-| `removeMacosJunk` | boolean | `true` | setup | Remove `.DS_Store`, `._*`, `.localized`, `.apdisk`, `.VolumeIcon.icns`, `.com.apple.timemachine.donotpresent` e as pastas `.Spotlight-V100`, `.Trashes`, `.fseventsd`, `.TemporaryItems`, `.AppleDouble`, `.DocumentRevisions-V100` da pasta de origem da prova antes de copiar |
-| `startWamp` | boolean | `true` | setup, finish | Inicia o WAMP |
-| `importDb` | boolean | `true` | setup | Importa o banco da prova |
-| `dbFile` | string | único `.sql` | setup | Nome ou caminho relativo do `.sql` |
-| `copyProject` | boolean | `true` | setup | Copia a prova para a pasta de trabalho do aluno (`workFolder`) |
-| `monitorProcesses` | boolean | `true` | setup, finish | Registra quando os processos de `monitored-processes.txt` abrem e fecham (qualquer programa, não só LLMs) |
-| `monitorExternalDrive` | boolean | `true` | setup, finish | Registra no log pendrives, HDs e outros dispositivos conectados durante a sessão; o pendrive da prova é ignorado |
-| `openInVscode` | boolean | `true` | setup | Abre o projeto copiado no VS Code |
-| `copyProjectBack` | boolean | `true` | finish | Copia o projeto da pasta de trabalho do aluno de volta |
-| `destinationFolder` | string | pergunta | finish | Pasta de resultados na raiz do pendrive |
+---
 
-Campos de texto em branco removem a chave e restauram o padrão. `null` também significa “não definido”. No encerramento, o log do monitor fica na cópia; com `copyProjectBack=false`, na pasta do executável/scripts. Com `cleanup=true` e `copyProjectBack=false`, o finish apaga o projeto sem salvar cópia (se a pasta estiver em `cleanup-folders.txt`) e avisa antes.
+## Atualização automática
 
-As chaves antigas `wampFolder`, `monitorLocalLlm` e `llmProcesses` foram substituídas por `workFolder`, `monitorProcesses` e pelo arquivo `monitored-processes.txt`; se ainda estiverem no `settings.json`, geram só um aviso e são ignoradas.
+Quando o computador estiver com acesso à internet (por exemplo, no seu computador antes de ir para o laboratório), o Zelador verifica automaticamente se existe uma versão nova no GitHub e exibe um botão discreto no canto superior direito para baixar e atualizar direto no pendrive, preservando suas configurações.
 
-## Importar o banco da prova
+---
 
-O `import_database.bat` procura um `.sql` na pasta da prova e importa no MySQL do WAMP. Usa o `mysql.exe` do WAMP (`C:\wamp64\bin\mysql\...` ou `C:\wamp\...`), usuário `root` sem senha.
+## Avisos importantes
 
-| Comando | O que faz |
-|---------|-----------|
-| `import_database.bat prova-php-01` | Importa o `.sql` encontrado |
-| `import_database.bat prova-php-01 cleanup` | Remove o(s) banco(s) do `.sql` |
+- **Nunca execute a limpeza no seu computador pessoal.** A opção **Limpar o computador** apaga permanentemente os arquivos das pastas listadas em `cleanup-folders.txt` e esvazia a lixeira. Use apenas nos computadores do laboratório (ou desligue a limpeza ao testar).
+- **Teste antes da prova.** Vale validar em uma máquina do laboratório antes do dia da avaliação para garantir que a pasta de trabalho, o WAMP (se usado) e o `code` do VS Code estão funcionando como esperado.
+- **Não instala nada no PC.** O Zelador roda 100% a partir do pendrive.
 
-- Com `DB_FILE` (`dbFile`), só esse arquivo é importado. Nome simples é procurado nas subpastas; caminho relativo é lido da pasta da prova. Caminhos com `..` ou absolutos são recusados.
-- Sem `.sql`, o script avisa e termina sem erro. Com mais de um `.sql` e sem `DB_FILE`, dá erro.
-- No modo `cleanup`, lê `CREATE DATABASE`/`CREATE SCHEMA`/`USE` e remove com `DROP DATABASE IF EXISTS`; bancos de sistema nunca são removidos.
-- O `cleanup_wamp.bat` usa o modo cleanup em cada pasta do www antes de apagá-la.
+## Requisitos do laboratório
 
-## Listas editáveis
+- Windows 10 ou 11 (64 bits) com Windows PowerShell 5.1 (já incluso no Windows)
+- VS Code instalado e acessível pelo comando `code` (se usar sincronização de extensões ou abertura automática)
+- WAMP64 instalado em `C:\wamp64` (apenas se usar WAMP / importação de banco MySQL)
 
-- **`cleanup-folders.txt`**: lista completa das pastas limpas pelo `cleanup_wamp.bat` (uma entrada por linha; `#` comenta). Se uma pasta — inclusive `C:\wamp64\www`, pastas públicas ou perfil do usuário — não estiver no arquivo, ela **não** é apagada. Aceita caminho simples (esvazia a pasta), `subfolders:<caminho>` (esvazia cada subpasta, usado nas pastas públicas) e `profile:<caminho>` (limpa um perfil do Windows preservando `AppData`, ocultos/sistema e iniciados por `.`). Variáveis como `%USER_PROFILE_ROOT%` e `%WORK_FOLDER%` são expandidas; raízes de unidade e caminhos muito curtos são recusados.
-- **`monitored-processes.txt`**: um nome de processo por linha, sem `.exe`. Sem nenhum nome, vale a lista padrão do `Monitor.ps1`. Pode ser qualquer programa.
-- **`extensions.txt`**: abaixo.
-
-## Extensões do VS Code
-
-O `cleanup_wamp.bat` ajusta o VS Code para bater exatamente com `extensions.txt`: remove extensões fora da lista e instala as que faltam. Edite `extensions.txt` com um ID por linha. A etapa é controlada pela chave `syncExtensions`. A limpeza remove extensões de IA e outras não permitidas durante a prova.
-
-## Caminhos
-
-| Variável | Caminho | Descrição |
-|----------|---------|-----------|
-| `WORK_FOLDER` | `C:\wamp64\www` | Pasta de trabalho onde o aluno faz a prova (também aceita `WAMP_WWW` por compatibilidade) |
-| `USER_PROFILE_ROOT` | `%USERPROFILE%` | Perfil do usuário atual, usado nas entradas de `cleanup-folders.txt` |
-
-O aplicativo remove valores herdados dessas variáveis de ambiente do processo filho, para que a limpeza use os padrões divulgados na confirmação. `MYSQL_PASS`, `MYSQL_START_TIMEOUT` e `WAMP_ADMIN_USER` continuam disponíveis.
-
-## Avisos
-
-- **Script destrutivo**: apaga permanentemente arquivos e projetos.
-- **Somente laboratórios**: nunca execute em máquina pessoal.
-- **Teste antes**: valide em um PC de teste.
-- **Backup**: faça backup se necessário.
-- A limpeza apaga todas as pastas listadas em `cleanup-folders.txt` (incluindo `C:\wamp64\www`, pastas públicas e perfil do aluno, se presentes no arquivo), remove bancos dos projetos em `workFolder`, sincroniza extensões e esvazia a lixeira.
-
-## Requisitos
-
-- Windows 10/11 x64
-- Windows PowerShell 5.1 (incluso no Windows)
-- WAMP64 instalado em `C:\wamp64`
-- VS Code acessível por `code`
-
-## Empacotamento
-
-A distribuição é uma pasta/ZIP portátil, sem instalador, contendo `Open-Session.cmd`, `native/` (apenas runtime), os scripts originais, `Read-Settings.ps1`, `Monitor.ps1`, `MONITOR.md`, `README.md`, `LICENSE`, `settings.example.json`, `extensions.txt`, `cleanup-folders.txt` e `monitored-processes.txt`. O `settings.json` real nunca entra no pacote. Não há Node.js, Electron, pacote npm, servidor ou download em runtime.
+---
 
 ## Licença
 
-MIT License - veja [LICENSE](LICENSE).
+MIT — veja [LICENSE](LICENSE).
