@@ -49,15 +49,14 @@ if "%CFG_COPY_BACK%"=="0" (
 )
 
 REM Step 1: Pick the project (settings.json sourceFolder or SOURCE_FOLDER, otherwise scan WORK_FOLDER)
+set "COPY_ALL="
 if defined SOURCE_FOLDER (
-    if not exist "%WORK_FOLDER%\%SOURCE_FOLDER%\" (
-        echo ERROR: Project folder not found: %WORK_FOLDER%\%SOURCE_FOLDER%
-        pause
-        exit /b 1
+    if exist "%WORK_FOLDER%\%SOURCE_FOLDER%\" (
+        set "PROJECT=%SOURCE_FOLDER%"
+        echo Using project: !PROJECT!
+        goto :ask_destination
     )
-    set "PROJECT=%SOURCE_FOLDER%"
-    echo Using project: !PROJECT!
-    goto :ask_destination
+    echo NOTE: "%SOURCE_FOLDER%" not found in %WORK_FOLDER% ^(student may have renamed it^). Scanning %WORK_FOLDER%...
 )
 
 set COUNT=0
@@ -67,9 +66,15 @@ for /d %%D in ("%WORK_FOLDER%\*") do (
 )
 
 if %COUNT%==0 (
-    echo No project folder found in %WORK_FOLDER%. Nothing to copy.
-    pause
-    exit /b 1
+    dir /b /a "%WORK_FOLDER%" 2>nul | findstr . >nul
+    if errorlevel 1 (
+        echo No project folder or files found in %WORK_FOLDER%. Nothing to copy.
+        pause
+        exit /b 1
+    )
+    echo No subfolder found in %WORK_FOLDER%, but files exist. Copying all contents...
+    set "COPY_ALL=1"
+    goto :ask_destination
 )
 
 if %COUNT%==1 (
@@ -78,9 +83,14 @@ if %COUNT%==1 (
 ) else (
     echo Projects found in %WORK_FOLDER%:
     for /l %%I in (1,1,%COUNT%) do echo   %%I^) !PROJECT_%%I!
-    set /p "CHOICE=Choose the project number to copy: "
+    echo   A^) Copy ALL contents from %WORK_FOLDER%
+    set /p "CHOICE=Choose the project number to copy (or A for all): "
 )
 
+if /I "%CHOICE%"=="A" (
+    set "COPY_ALL=1"
+    goto :ask_destination
+)
 if not defined PROJECT_%CHOICE% (
     echo Invalid choice.
     pause
@@ -107,12 +117,18 @@ for /f "delims=:*?<>|" %%A in ("%DEST_NAME%") do if not "%%A"=="%DEST_NAME%" (
     pause
     exit /b 1
 )
-set "DEST=%DISK%\%DEST_NAME%\%PROJECT%"
+if defined COPY_ALL (
+    set "COPY_SRC=%WORK_FOLDER%"
+    set "DEST=%DISK%\%DEST_NAME%"
+) else (
+    set "COPY_SRC=%WORK_FOLDER%\%PROJECT%"
+    set "DEST=%DISK%\%DEST_NAME%\%PROJECT%"
+)
 
 REM Step 3: Copy (robocopy exit codes below 8 mean success)
 echo.
-echo Copying "%WORK_FOLDER%\%PROJECT%" to "%DEST%"...
-robocopy "%WORK_FOLDER%\%PROJECT%" "%DEST%" /E /COPY:DAT /R:2 /W:1 /NFL /NDL /NJH /NJS /NP
+echo Copying "!COPY_SRC!" to "!DEST!"...
+robocopy "!COPY_SRC!" "!DEST!" /E /COPY:DAT /R:2 /W:1 /NFL /NDL /NJH /NJS /NP
 if %ERRORLEVEL% GEQ 8 (
     echo ERROR: Copy failed. Cleanup NOT executed.
     pause
