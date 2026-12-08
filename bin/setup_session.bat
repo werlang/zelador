@@ -257,6 +257,7 @@ set "MONITOR_ARGS=-SetupDrive %~d0"
 if "%CFG_MONITOR_DRIVE%"=="0" set "MONITOR_ARGS=-NoDevices"
 if "%CFG_MONITOR_PROCESSES%"=="0" set "MONITOR_ARGS=%MONITOR_ARGS% -NoLlm"
 if not "%CFG_MONITOR_PROCESSES%"=="0" if exist "%CONFIG_DIR%\monitored-processes.txt" set "MONITOR_ARGS=%MONITOR_ARGS% -ProcessesFile "%CONFIG_DIR%\monitored-processes.txt""
+if not "%CFG_MONITOR_PROCESSES%"=="0" if "%CFG_KILL_MONITORED_PROCESSES%"=="1" set "MONITOR_ARGS=%MONITOR_ARGS% -KillWatched"
 
 :start_monitor
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0Monitor.ps1" %MONITOR_ARGS%

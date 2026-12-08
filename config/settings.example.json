@@ -10,6 +10,7 @@
   "dbFile": "banco.sql",
   "copyProject": true,
   "monitorProcesses": true,
+  "killMonitoredProcesses": false,
   "monitorExternalDrive": true,
   "openInVscode": true,
   "copyProjectBack": true,

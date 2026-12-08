@@ -13,6 +13,7 @@ $script:UiSettings = @(
   [pscustomobject]@{ Key='dbFile'; Kind='string'; Default=''; Group='project'; Env=$SettingDefinitions['dbFile'].Env; Label='Arquivo .sql' },
   [pscustomobject]@{ Key='copyProject'; Kind='boolean'; Default=$true; Group='project'; Env=$SettingDefinitions['copyProject'].Env; Label='Copiar a prova para a pasta do aluno' },
   [pscustomobject]@{ Key='monitorProcesses'; Kind='boolean'; Default=$true; Group='monitor'; Env=$SettingDefinitions['monitorProcesses'].Env; Label='Monitorar processos' },
+  [pscustomobject]@{ Key='killMonitoredProcesses'; Kind='boolean'; Default=$false; Group='monitor'; Env=$SettingDefinitions['killMonitoredProcesses'].Env; Label='Encerrar processos monitorados durante a sessão' },
   [pscustomobject]@{ Key='monitorExternalDrive'; Kind='boolean'; Default=$true; Group='monitor'; Env=$SettingDefinitions['monitorExternalDrive'].Env; Label='Registrar dispositivos externos' },
   [pscustomobject]@{ Key='openInVscode'; Kind='boolean'; Default=$true; Group='project'; Env=$SettingDefinitions['openInVscode'].Env; Label='Abrir o projeto no VS Code' },
   [pscustomobject]@{ Key='copyProjectBack'; Kind='boolean'; Default=$true; Group='finish'; Env=$SettingDefinitions['copyProjectBack'].Env; Label='Copiar o projeto de volta' },
@@ -503,7 +504,14 @@ function Get-SessionImpact {
     if ($Values['monitorProcesses'] -ne $true -and $Values['monitorExternalDrive'] -ne $true) {
       $items.Add([pscustomobject]@{ Severity='info'; Text='O monitor não será iniciado.' })
     } else {
-      if ($Values['monitorProcesses'] -eq $true) { $items.Add([pscustomobject]@{ Severity='info'; Text='O monitor registrará quando os processos de monitored-processes.txt abrirem e fecharem.' }) }
+      if ($Values['monitorProcesses'] -eq $true) {
+        $text = if ($Values['killMonitoredProcesses'] -eq $true) {
+          'O monitor encerrará os processos de monitored-processes.txt já abertos e também fechará automaticamente se forem abertos durante a sessão (registrando tudo no JSON).'
+        } else {
+          'O monitor encerrará os processos de monitored-processes.txt já abertos ao iniciar e registrará no JSON se abrirem durante a sessão.'
+        }
+        $items.Add([pscustomobject]@{ Severity='info'; Text=$text })
+      }
       if ($Values['monitorExternalDrive'] -eq $true) { $items.Add([pscustomobject]@{ Severity='info'; Text='O monitor registrará pendrives, HDs e outros dispositivos conectados durante a sessão; o pendrive da prova é ignorado.' }) }
     }
   } else {

@@ -30,8 +30,9 @@ $SettingDefinitions = @{
     importDb             = @{ Env = 'CFG_IMPORT_DB';          Type = 'bool' }
     dbFile               = @{ Env = 'DB_FILE';                Type = 'string' }
     copyProject          = @{ Env = 'CFG_COPY_PROJECT';       Type = 'bool' }
-    monitorProcesses     = @{ Env = 'CFG_MONITOR_PROCESSES';  Type = 'bool' }
-    monitorExternalDrive = @{ Env = 'CFG_MONITOR_DRIVE';      Type = 'bool' }
+    monitorProcesses       = @{ Env = 'CFG_MONITOR_PROCESSES';        Type = 'bool' }
+    killMonitoredProcesses = @{ Env = 'CFG_KILL_MONITORED_PROCESSES'; Type = 'bool' }
+    monitorExternalDrive   = @{ Env = 'CFG_MONITOR_DRIVE';            Type = 'bool' }
     openInVscode         = @{ Env = 'CFG_OPEN_VSCODE';        Type = 'bool' }
     copyProjectBack      = @{ Env = 'CFG_COPY_BACK';          Type = 'bool' }
     destinationFolder    = @{ Env = 'CFG_DESTINATION_FOLDER'; Type = 'string' }

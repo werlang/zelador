@@ -556,6 +556,17 @@
        </StackPanel>
       </Border>
 
+      <Border x:Name="killMonitoredProcessesDetail" Style="{StaticResource DependentCard}">
+       <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <StackPanel>
+         <TextBlock Text="Encerrar processos monitorados durante a sessão" Style="{StaticResource CardTitle}"/>
+         <TextBlock Text="Se um programa da lista for aberto durante a prova, o monitor fecha o processo automaticamente e registra a tentativa no relatório JSON." Style="{StaticResource CardHint}"/>
+        </StackPanel>
+        <CheckBox x:Name="killMonitoredProcessesCheck" Grid.Column="1" Style="{StaticResource SwitchToggle}" AutomationProperties.Name="Encerrar processos monitorados durante a sessão"/>
+       </Grid>
+      </Border>
+
       <Border Style="{StaticResource SettingCard}">
        <Grid>
         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>

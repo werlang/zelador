@@ -107,6 +107,7 @@ $script:Dependents = @(
   @{ Detail='sourceFolderDetail'; Needs=@('removeMacosJunk','importDb','copyProject','copyProjectBack') }
   @{ Detail='dbFileDetail'; Needs=@('importDb') }
   @{ Detail='processesDetail'; Needs=@('monitorProcesses') }
+  @{ Detail='killMonitoredProcessesDetail'; Needs=@('monitorProcesses') }
   @{ Detail='destinationFolderDetail'; Needs=@('copyProjectBack') }
 )
 function Update-Dependencies {
@@ -910,6 +911,7 @@ function New-MainWindow {
     cleanup = 'cleanupCheck'; workFolder = 'workFolderBox'; sourceFolder = 'sourceFolderBox'
     removeMacosJunk = 'removeMacosJunkCheck'; startWamp = 'startWampCheck'; importDb = 'importDbCheck'
     dbFile = 'dbFileBox'; copyProject = 'copyProjectCheck'; monitorProcesses = 'monitorProcessesCheck'
+    killMonitoredProcesses = 'killMonitoredProcessesCheck'
     syncExtensions = 'syncExtensionsCheck'; monitorExternalDrive = 'monitorExternalDriveCheck'
     openInVscode = 'openInVscodeCheck'; copyProjectBack = 'copyProjectBackCheck'; destinationFolder = 'destinationFolderBox'
   }

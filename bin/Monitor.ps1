@@ -31,7 +31,8 @@ param(
     [string]$LlmProcesses, # comma-separated process names that replace the default $Watchlist
     [string]$ProcessesFile, # text file with one process name per line; used when -LlmProcesses is not given
     [switch]$NoLlm,        # do not watch LLM processes
-    [switch]$NoDevices     # do not log device connections
+    [switch]$NoDevices,    # do not log device connections
+    [switch]$KillWatched   # terminate watched processes if opened during the session
 )
 
 # =====================================================================
@@ -363,6 +364,16 @@ function Invoke-Scan {
     foreach ($entry in $changes.Started) {
         $entry | Add-Member -NotePropertyName Details -NotePropertyValue (Get-ProcessDetails $Mon $entry)
         Write-LogEvent $Mon 'watched_process_discovered' (Get-ProcessFields $Mon $entry)
+        if ($KillWatched) {
+            $killed = $false
+            try {
+                Stop-Process -Id $entry.Pid -Force -ErrorAction Stop
+                $killed = $true
+            } catch { }
+            $killFields = Get-ProcessFields $Mon $entry
+            $killFields.killed = $killed
+            Write-LogEvent $Mon 'watched_process_terminated' $killFields
+        }
     }
     foreach ($entry in $changes.Ended) {
         $fields = Get-ProcessFields $Mon $entry
@@ -589,9 +600,22 @@ function Invoke-Launch {
             $snapshot = Get-WatchedSnapshot
             if ($null -eq $snapshot) { Show-Message 'Could not read the process list. Monitor not started.' 'Error'; return 4 }
             if ($snapshot.Count -gt 0) {
-                $lines = $snapshot.Values | Sort-Object Runtime, Pid | ForEach-Object { '{0}: {1}.exe (PID {2})' -f $_.Runtime, $_.ProcessName, $_.Pid }
-                Show-Message ("These programs are running and must be closed:`n`n{0}`n`nClose them and start the monitor again." -f ($lines -join "`n"))
-                return 3
+                foreach ($item in $snapshot.Values) {
+                    Write-Host ('Closing monitored process before session: {0}.exe (PID {1})' -f $item.ProcessName, $item.Pid)
+                    Stop-Process -Id $item.Pid -Force -ErrorAction SilentlyContinue
+                }
+                $closeDeadline = (Get-Date).AddSeconds(3)
+                do {
+                    Start-Sleep -Milliseconds 250
+                    $snapshot = Get-WatchedSnapshot
+                } while ($null -ne $snapshot -and $snapshot.Count -gt 0 -and (Get-Date) -lt $closeDeadline)
+
+                if ($null -eq $snapshot) { Show-Message 'Could not read the process list. Monitor not started.' 'Error'; return 4 }
+                if ($snapshot.Count -gt 0) {
+                    $lines = $snapshot.Values | Sort-Object Runtime, Pid | ForEach-Object { '{0}: {1}.exe (PID {2})' -f $_.Runtime, $_.ProcessName, $_.Pid }
+                    Show-Message ("Could not automatically close these programs (they may require administrator privileges):`n`n{0}`n`nClose them manually and start the monitor again." -f ($lines -join "`n"))
+                    return 3
+                }
             }
         }
 
@@ -603,6 +627,7 @@ function Invoke-Launch {
         if ($LlmProcesses) { $argList += @('-LlmProcesses', ('"{0}"' -f $LlmProcesses)) }   # quoted: names can have spaces
         if ($NoLlm) { $argList += '-NoLlm' }
         if ($NoDevices) { $argList += '-NoDevices' }
+        if ($KillWatched) { $argList += '-KillWatched' }
         # Set WorkingDirectory off the flash drive so it can be safely ejected after setup.
         $proc = Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList $argList -WorkingDirectory (Get-RootDir) -WindowStyle Hidden -PassThru
 
