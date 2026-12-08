@@ -44,7 +44,7 @@ REM Steps 1-3: Copy the project back to the pendrive (setting: copyProjectBack)
 REM ========================================
 if "%CFG_COPY_BACK%"=="0" (
     echo Copying the project back is disabled in settings.json. Skipping.
-    if not "%CFG_CLEANUP%"=="0" echo WARNING: Cleanup may delete the project from %WORK_FOLDER% without a copy (if listed in cleanup-folders.txt).
+    if not "%CFG_CLEANUP%"=="0" echo WARNING: Cleanup may delete the project from %WORK_FOLDER% without a copy ^(if listed in cleanup-folders.txt^).
     goto :after_copy
 )
 
