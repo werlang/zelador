@@ -110,7 +110,9 @@ if not defined WAMP_MANAGER if exist "C:\wamp\wampmanager.exe" set "WAMP_MANAGER
 tasklist /FI "IMAGENAME eq wampmanager.exe" 2>nul | find /I "wampmanager.exe" >nul
 if not errorlevel 1 (
     echo - WAMP is already open. Starting the MySQL/MariaDB service as %WAMP_ADMIN_USER%...
+    pushd "%SystemRoot%"
     "%SystemRoot%\System32\runas.exe" /user:%WAMP_ADMIN_USER% /savecred "cmd /C net start wampmysqld64 & net start wampmysqld & net start wampmariadb64 & net start wampmariadb"
+    popd
     exit /b 0
 )
 
@@ -120,8 +122,11 @@ if not defined WAMP_MANAGER (
 )
 
 echo - Launching "%WAMP_MANAGER%" as %WAMP_ADMIN_USER%...
-"%SystemRoot%\System32\runas.exe" /user:%WAMP_ADMIN_USER% /savecred "cmd /C %WAMP_MANAGER%"
-if errorlevel 1 (
+pushd "%SystemRoot%"
+"%SystemRoot%\System32\runas.exe" /user:%WAMP_ADMIN_USER% /savecred "cmd /C start %WAMP_MANAGER%"
+set "RUNAS_EXIT=%ERRORLEVEL%"
+popd
+if not "%RUNAS_EXIT%"=="0" (
     echo ERROR: Could not start WAMP as %WAMP_ADMIN_USER%. Open WAMP with the lab shortcut and try again.
     exit /b 1
 )

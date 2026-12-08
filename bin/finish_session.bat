@@ -184,4 +184,6 @@ if not "%CLEANUP_EXIT_CODE%"=="0" (
 echo.
 echo Session finished.
 if defined DEST echo Files saved at !DEST!
-pause
+cd /d "%SystemRoot%"
+if /I not "%FINISH_SESSION_NO_PAUSE%"=="1" pause
+exit /b 0

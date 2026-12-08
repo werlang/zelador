@@ -699,7 +699,7 @@ function Get-SessionChildEnvironment {
   foreach ($key in $BaseEnvironment.Keys) {
     $upper = ([string]$key).ToUpperInvariant()
     if ($upper -eq 'PATH') { if (-not $basePath) { $basePath = [string]$BaseEnvironment[$key] }; continue }
-    if ($upper.StartsWith('CFG_') -or $upper.StartsWith('SESSIONAPP_') -or $upper -eq 'WAMP_AUTOSTART' -or $upper -eq 'DB_FILE' -or $upper -eq 'SOURCE_FOLDER' -or $upper -eq 'WAMP_WWW' -or $upper -eq 'WORK_FOLDER' -or $upper -in @('SETUP_WAMP_SKIP_MONITOR','SETUP_WAMP_SKIP_CODE_LAUNCH','SETUP_WAMP_SKIP_RECYCLE_BIN','CLEANUP_WAMP_NO_PAUSE','IMPORT_DATABASE_NO_PAUSE','START_WAMP_NO_PAUSE','USER_PROFILE_ROOT','DOC_PATH','DOCS_PATH','ALUNO_PROFILE','EXTENSION_LIST','CLEANUP_FOLDER_LIST')) { continue }
+    if ($upper.StartsWith('CFG_') -or $upper.StartsWith('SESSIONAPP_') -or $upper -eq 'WAMP_AUTOSTART' -or $upper -eq 'DB_FILE' -or $upper -eq 'SOURCE_FOLDER' -or $upper -eq 'WAMP_WWW' -or $upper -eq 'WORK_FOLDER' -or $upper -in @('SETUP_WAMP_SKIP_MONITOR','SETUP_WAMP_SKIP_CODE_LAUNCH','SETUP_WAMP_SKIP_RECYCLE_BIN','SETUP_WAMP_NO_PAUSE','FINISH_SESSION_NO_PAUSE','CLEANUP_WAMP_NO_PAUSE','IMPORT_DATABASE_NO_PAUSE','START_WAMP_NO_PAUSE','USER_PROFILE_ROOT','DOC_PATH','DOCS_PATH','ALUNO_PROFILE','EXTENSION_LIST','CLEANUP_FOLDER_LIST')) { continue }
     $environment[$key] = $BaseEnvironment[$key]
   }
   foreach ($setting in $script:UiSettings) {
@@ -719,6 +719,8 @@ function Get-SessionChildEnvironment {
   }
   if ($parts.Count -gt 0) { $environment['PATH'] = ($parts -join ';') }
   $environment['NoDefaultCurrentDirectoryInExePath'] = '1'
+  $environment['SETUP_WAMP_NO_PAUSE'] = '1'
+  $environment['FINISH_SESSION_NO_PAUSE'] = '1'
   $environment
 }
 function New-SessionCaptureEvidence {

@@ -290,7 +290,9 @@ if "%CFG_OPEN_VSCODE%"=="0" (
 ) else if /I "%SETUP_WAMP_SKIP_CODE_LAUNCH%"=="1" (
     echo Skipping VS Code launch.
 ) else (
-    start "" code "%PROJECT_DEST%"
+    pushd "%PROJECT_DEST%"
+    call code "%PROJECT_DEST%" >nul 2>&1
+    popd
 )
 
 echo.
@@ -298,6 +300,7 @@ echo ========================================
 echo Setup completed successfully!
 echo ========================================
 echo.
+cd /d "%SystemRoot%"
 if /I not "%SETUP_WAMP_NO_PAUSE%"=="1" pause
 exit /b 0
 
