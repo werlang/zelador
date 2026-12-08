@@ -1,5 +1,5 @@
 {
-  "version": "0.2.0",
+  "version": "0.2.1",
   "cleanup": true,
   "syncExtensions": true,
   "workFolder": "C:\\wamp64\\www",
