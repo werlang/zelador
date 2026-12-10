@@ -90,6 +90,7 @@ function Get-InternetWhitelistOriginalState {
         if (Test-Path -LiteralPath $path) {
             $names = if ($managed.Mode -eq 'All') { @((Get-Item -LiteralPath $path).GetValueNames()) } else { @($managed.Names) }
             foreach ($name in $names) {
+                if (-not $name) { continue }
                 $values | Add-Member -NotePropertyName $name -Value (Get-RegistryValueSnapshot $path $name)
             }
         }
@@ -122,10 +123,33 @@ function Clear-RegistryValues {
         Remove-ItemProperty -LiteralPath $Path -Name $name -ErrorAction SilentlyContinue
     }
 }
+function Get-InternetWhitelistProxyOverride {
+    param([object[]]$Entries)
+    $items = New-Object System.Collections.Generic.List[string]
+    foreach ($base in @('<local>', 'localhost', '127.0.0.1')) { $items.Add($base) }
+    foreach ($entry in @($Entries | Where-Object { $null -ne $_ })) {
+        $hostText = ([string]$entry.Host).ToLowerInvariant()
+        if (-not $hostText) { continue }
+        $isLiteral = $hostText -eq 'localhost' -or $hostText -match '^\d{1,3}(\.\d{1,3}){3}$' -or $hostText.Contains(':')
+        if ($isLiteral -or $entry.MatchType -eq 'Exact') {
+            if (-not $items.Contains($hostText)) { $items.Add($hostText) }
+        } elseif ($entry.MatchType -eq 'Subdomain') {
+            $wild = '*.' + $hostText
+            if (-not $items.Contains($wild)) { $items.Add($wild) }
+        } else {
+            if (-not $items.Contains($hostText)) { $items.Add($hostText) }
+            $wild = '*.' + $hostText
+            if (-not $items.Contains($wild)) { $items.Add($wild) }
+        }
+    }
+    $items -join ';'
+}
 function Set-InternetWhitelistRegistryValues {
-    param([object[]]$Entries, [string]$PacUri, [string]$RegistryRoot = 'HKCU:')
+    param([object[]]$Entries, [string]$PacUri, [string]$RegistryRoot = 'HKCU:', [string]$BrowserPacUri = $null)
     $entryList = @($Entries | Where-Object { $null -ne $_ })
     $patterns = @(Get-InternetWhitelistBrowserPatterns $entryList)
+    $proxyOverride = Get-InternetWhitelistProxyOverride $entryList
+    $effectiveBrowserPacUri = if ($BrowserPacUri) { $BrowserPacUri } else { $PacUri }
     foreach ($managed in (Get-InternetWhitelistManagedKeys)) {
         $path = Get-ManagedRegistryPath $RegistryRoot $managed.RelativePath
         if ($managed.Id -eq 'internetSettings') {
@@ -133,7 +157,7 @@ function Set-InternetWhitelistRegistryValues {
             Set-RegistryValue $path 'AutoDetect' 0 'DWord'
             Set-RegistryValue $path 'ProxyEnable' 1 'DWord'
             Set-RegistryValue $path 'ProxyServer' '127.0.0.1:9' 'String'
-            Set-RegistryValue $path 'ProxyOverride' '<local>;localhost;127.0.0.1' 'String'
+            Set-RegistryValue $path 'ProxyOverride' $proxyOverride 'String'
         } elseif ($managed.Id -like '*Blocklist') {
             Clear-RegistryValues $path
             Set-RegistryValue $path '1' '*' 'String'
@@ -144,7 +168,7 @@ function Set-InternetWhitelistRegistryValues {
             }
         } elseif ($managed.Id -like '*Proxy') {
             Set-RegistryValue $path 'ProxyMode' 'pac_script' 'String'
-            Set-RegistryValue $path 'ProxyPacUrl' $PacUri 'String'
+            Set-RegistryValue $path 'ProxyPacUrl' $effectiveBrowserPacUri 'String'
         }
     }
 }
@@ -228,6 +252,7 @@ function Invoke-InternetWhitelistApply {
     $entries = @($whitelist.Entries | Where-Object { $null -ne $_ })
     $pacScript = New-InternetWhitelistPacScript $entries
     $pacUri = (New-Object System.Uri $paths.PacPath).AbsoluteUri
+    $browserPacUri = 'data:application/x-ns-proxy-autoconfig;base64,' + [Convert]::ToBase64String([System.Text.UTF8Encoding]::new($false).GetBytes($pacScript))
     $state = [pscustomobject]@{
         Version = 1
         CreatedUtc = (Get-Date).ToUniversalTime().ToString('o')
@@ -239,7 +264,7 @@ function Invoke-InternetWhitelistApply {
     try {
         Write-InternetWhitelistState $state $paths.StatePath
         Write-InternetWhitelistPacFile $paths.PacPath $pacScript
-        Set-InternetWhitelistRegistryValues $entries $pacUri $RegistryRoot
+        Set-InternetWhitelistRegistryValues $entries $pacUri $RegistryRoot $browserPacUri
         Update-InternetProxySettings $RegistryRoot
     } catch {
         $applyError = $_

@@ -51,12 +51,15 @@ try {
     $internet = Get-RegistryValues $internetPath
     Assert-True ($internet['AutoConfigURL'] -eq $pacUri) 'WinINET auto-config points at the PAC file'
     Assert-True ($internet['ProxyServer'] -eq '127.0.0.1:9') 'static fallback proxy is dead'
+    Assert-True ($internet['ProxyOverride'].Contains('example.com') -and $internet['ProxyOverride'].Contains('*.example.com')) 'WinINET ProxyOverride includes allowed hosts'
     $block = Get-RegistryValues $blockPath
     Assert-True ($block['1'] -eq '*') 'Chrome URLBlocklist blocks everything by default'
     $allow = Get-RegistryValues $allowPath
     Assert-True ($allow['1'] -eq 'localhost' -and ($allow.Values -contains 'example.com') -and ($allow.Values -contains 'https://www.pagina.com/matricula')) 'Chrome URLAllowlist keeps localhost plus whitelist patterns'
     $proxyPolicy = Get-RegistryValues (Join-Path $registryRoot 'Software\Policies\Google\Chrome')
-    Assert-True ($proxyPolicy['ProxyMode'] -eq 'pac_script' -and $proxyPolicy['ProxyPacUrl'] -eq $pacUri) 'Chrome proxy policy is mandatory PAC'
+    $pacPrefix = 'data:application/x-ns-proxy-autoconfig;base64,'
+    $decodedPac = if ($proxyPolicy['ProxyPacUrl'] -and $proxyPolicy['ProxyPacUrl'].StartsWith($pacPrefix)) { [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($proxyPolicy['ProxyPacUrl'].Substring($pacPrefix.Length))) } else { '' }
+    Assert-True ($proxyPolicy['ProxyMode'] -eq 'pac_script' -and $decodedPac.Contains('"example.com"')) 'Chrome proxy policy uses a base64 data: PAC URL'
 
     # Re-applying with a new list must not capture Zelador's own values as the "original".
     [IO.File]::WriteAllText($whitelistPath, "other.example`r`n", [System.Text.UTF8Encoding]::new($false))
