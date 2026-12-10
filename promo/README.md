@@ -1,7 +1,9 @@
-# Vídeo "Como usar o Zelador" — roteiro, voz e Remotion
+# Vídeo "Como usar o Zelador" — roteiro, voz, música e Remotion
 
 Rodada 1: roteiro citado, dicionário de pronúncia e bateria de vozes TTS locais.
 Rodada 2: correções de visual, projeto Remotion e recriação da janela do Zelador.
+Rodada 3: narração Kokoro pf_dora, música determinística, 10 cenas, legendas,
+capítulos, MP4 final e o portão `npm run check`.
 Nada aqui é gerado por IA na nuvem: TTS e transcrição rodam na máquina.
 
 ## Roteiro e texto falado
@@ -91,6 +93,43 @@ npm run studio                 # preview no Remotion Studio
 npm run still:window           # gera out/stills/window.png
 ```
 
-`Tutorial` é a composição principal (1920×1080, 30 fps, 300 frames provisórios;
-a duração virá do áudio na rodada 3). `voice`, `music`, `render` e `check` são
-placeholders que saem com código ≠ 0 e a mensagem "não implementado — rodada 3".
+`Tutorial` é a composição principal (1920×1080, 30 fps); a duração vem do
+`calculateMetadata` que lê o timing da narração. As seções acima descrevem o
+projeto Remotion da rodada 2; a rodada 3 adiciona voz, música, cenas e render.
+
+## Voz, música, cenas e render (rodada 3)
+
+```bash
+cd promo
+npm ci
+npm run typecheck
+npm run voice     # cria .venv/baixa modelos, sintetiza cena-NN.wav e timing.json
+npm run music     # gera public/music/zelador-music.wav com duck
+npm run render    # stills, MP4 Remotion, loudnorm 2 passadas, capítulos
+npm run check     # portão com os 8 itens medidos
+```
+
+- `voice/synthesize.py` sintetiza **frase a frase** com Kokoro `pf_dora`, a
+  partir de `script/out/cena-NN.falado.txt`, com pausa fixa de 0,35 s. A legenda
+  usa o texto original de `script/out/cena-NN.txt`. `out/timing.json` tem, por
+  cena, áudio + padding declarado (0,5 s + 0,5 s), e por frase início/fim.
+  Se existir `voice/recorded/cena-NN.wav`, ele vence o TTS; o alinhamento usa
+  timestamps de palavra do faster-whisper e cai para proporção por caracteres.
+- `music/generate.py` gera pad + lo-fi determinístico (seed 20261210, 76 BPM),
+  com fade e duck calculado pelo timing. A meta é 17 dB RMS abaixo da voz nos
+  trechos de fala; o check mede 15–20 dB com as trilhas separadas.
+- `src/video/Tutorial.tsx` monta as 10 cenas com `Sequence` e áudio por cena;
+  `src/video/timing.ts` lê `src/generated/timing.json`; `calculateMetadata` fixa
+  a duração total a partir do timing (7375 frames = 245,83 s).
+- Legendas queimadas por padrão (prop `captions`, default `true`), com o texto
+  original, 1–2 linhas e contraste AA. O `.srt` sai de `scripts/srt.mjs`.
+- Capítulos: `scripts/chapters.mjs` grava `out/chapters.txt`; o render injeta os
+  capítulos no MP4 e o check confere um por cena.
+- `scripts/render.mjs` gera os 10 stills (`out/stills/cena-NN.png`), renderiza o
+  vídeo, aplica `loudnorm` em duas passadas (`I=-16`, `TP=-1.5`) e copia o vídeo
+  sem recodificar, com `+faststart`.
+- `scripts/check.mjs` verifica os 8 itens da rodada e imprime cada valor medido;
+  `scripts/check_audio.py` mede WER do áudio do MP4 e a diferença voz−música.
+
+Saída final: `out/zelador-como-usar.mp4`, `out/zelador-como-usar.srt`,
+`out/stills/cena-01..10.png` e `out/timing.json`.
