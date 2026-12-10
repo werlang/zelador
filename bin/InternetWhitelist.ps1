@@ -91,15 +91,16 @@ function Get-InternetWhitelistOriginalState {
             $names = if ($managed.Mode -eq 'All') { @((Get-Item -LiteralPath $path).GetValueNames()) } else { @($managed.Names) }
             foreach ($name in $names) {
                 if (-not $name) { continue }
-                $values | Add-Member -NotePropertyName $name -Value (Get-RegistryValueSnapshot $path $name)
+                $values | Add-Member -NotePropertyName $name -NotePropertyValue (Get-RegistryValueSnapshot $path $name)
             }
         }
-        $original | Add-Member -NotePropertyName $managed.Id -Value ([pscustomobject]@{ KeyExists=(Test-Path -LiteralPath $path); Values=$values })
+        $original | Add-Member -NotePropertyName $managed.Id -NotePropertyValue ([pscustomobject]@{ KeyExists=(Test-Path -LiteralPath $path); Values=$values })
     }
     $original
 }
 function Set-RegistryValue {
     param([string]$Path, [string]$Name, $Value, [string]$Kind = 'String')
+    if (-not $Name) { return }
     if (-not (Test-Path -LiteralPath $Path)) { New-Item -Path $Path -Force | Out-Null }
     Remove-ItemProperty -LiteralPath $Path -Name $Name -ErrorAction SilentlyContinue
     $typedValue = $null
@@ -114,12 +115,14 @@ function Set-RegistryValue {
 }
 function Remove-RegistryValue {
     param([string]$Path, [string]$Name)
+    if (-not $Name) { return }
     if (Test-Path -LiteralPath $Path) { Remove-ItemProperty -LiteralPath $Path -Name $Name -ErrorAction SilentlyContinue }
 }
 function Clear-RegistryValues {
     param([string]$Path)
     if (-not (Test-Path -LiteralPath $Path)) { return }
     foreach ($name in @((Get-Item -LiteralPath $Path).GetValueNames())) {
+        if (-not $name) { continue }
         Remove-ItemProperty -LiteralPath $Path -Name $name -ErrorAction SilentlyContinue
     }
 }
@@ -184,9 +187,12 @@ function Restore-InternetWhitelistOriginals {
             continue
         }
         if ($managed.Mode -eq 'All') { Clear-RegistryValues $path } else { foreach ($name in $managed.Names) { Remove-RegistryValue $path $name } }
-        foreach ($property in @($record.Values.PSObject.Properties)) {
-            $snapshot = $property.Value
-            if ($snapshot.Exists) { Set-RegistryValue $path $property.Name $snapshot.Value $snapshot.Kind }
+        $valuesSnapshot = $record.Values
+        if ($valuesSnapshot) {
+            foreach ($property in @($valuesSnapshot.PSObject.Properties)) {
+                $snapshot = $property.Value
+                if ($snapshot -and $snapshot.Exists) { Set-RegistryValue $path $property.Name $snapshot.Value $snapshot.Kind }
+            }
         }
     }
 }
@@ -312,6 +318,7 @@ if ($MyInvocation.InvocationName -ne '.') {
         }
     } catch {
         [Console]::Error.WriteLine("ERROR: $($_.Exception.Message)")
+        if ($_.InvocationInfo.PositionMessage) { [Console]::Error.WriteLine($_.InvocationInfo.PositionMessage) }
         exit 1
     }
 }
