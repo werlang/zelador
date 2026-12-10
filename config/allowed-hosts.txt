@@ -1,0 +1,9 @@
+# Hosts liberados quando "Cortar internet" está ligado.
+# Um host ou URL por linha. Linhas vazias ou iniciadas com # são comentários.
+# O localhost do WAMP é sempre liberado.
+# Exemplos (descomente para usar):
+# exemplo.com
+# sub.exemplo.br
+# https://www.exemplo.com/pagina
+# Um host puro libera também os subdomínios. "*.exemplo.com" libera só subdomínios
+# e ".exato.exemplo.com" libera só o host exato.

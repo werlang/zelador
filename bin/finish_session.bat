@@ -40,6 +40,19 @@ REM Pendrive = drive where this script lives
 set "DISK=%~d0"
 
 REM ========================================
+REM Restore internet access for the logged user (whitelist applied at setup)
+REM Non-fatal: a failed restore must never block collecting the exam copy below.
+REM ========================================
+if exist "%~dp0InternetWhitelist.ps1" (
+    powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0InternetWhitelist.ps1" -Mode Remove
+    set "INTERNET_RESTORE_EXIT=!ERRORLEVEL!"
+) else (
+    echo WARNING: InternetWhitelist.ps1 not found next to this script. Skipping internet whitelist restore.
+)
+if defined INTERNET_RESTORE_EXIT if not "!INTERNET_RESTORE_EXIT!"=="0" echo WARNING: Internet whitelist was NOT removed ^(code !INTERNET_RESTORE_EXIT!^). The next setup will clear it before applying anything new.
+echo.
+
+REM ========================================
 REM Steps 1-3: Copy the project back to the pendrive (setting: copyProjectBack)
 REM ========================================
 if "%CFG_COPY_BACK%"=="0" (

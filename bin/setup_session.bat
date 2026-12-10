@@ -283,6 +283,35 @@ popd
 goto :start_monitor
 :after_monitor
 
+REM ========================================
+REM Cut internet for the logged user (setting: blockInternet)
+REM Applied only now so the extension sync above could still use the network.
+REM Disabled means: clear any stale whitelist left by an interrupted session.
+REM ========================================
+set "INTERNET_WHITELIST_EXIT="
+if "%CFG_BLOCK_INTERNET%"=="1" goto :apply_internet_whitelist
+if not exist "%~dp0InternetWhitelist.ps1" goto :after_internet_whitelist
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0InternetWhitelist.ps1" -Mode Remove
+set "INTERNET_WHITELIST_EXIT=%ERRORLEVEL%"
+if not "%INTERNET_WHITELIST_EXIT%"=="0" echo WARNING: Could not remove a stale internet whitelist.
+goto :after_internet_whitelist
+
+:apply_internet_whitelist
+if not exist "%~dp0InternetWhitelist.ps1" (
+    echo WARNING: InternetWhitelist.ps1 not found next to this script. Skipping internet whitelist.
+    goto :after_internet_whitelist
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0InternetWhitelist.ps1" -Mode Apply
+set "INTERNET_WHITELIST_EXIT=%ERRORLEVEL%"
+if not "%INTERNET_WHITELIST_EXIT%"=="0" (
+    echo ERROR: Internet whitelist failed. Setup aborted.
+    pause
+    exit /b 1
+)
+
+:after_internet_whitelist
+echo.
+
 REM Open the copied project in VS Code (setting: openInVscode; needs copyProject)
 if "%CFG_OPEN_VSCODE%"=="0" (
     echo VS Code launch is disabled in settings.json. Skipping.
