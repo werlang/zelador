@@ -35,14 +35,25 @@ $script:ProjectRoot = Split-Path -Parent $PSScriptRoot
 
 function Get-InternetWhitelistManagedKeys {
     @(
-        [pscustomobject]@{ Id='internetSettings'; RelativePath='Software\Microsoft\Windows\CurrentVersion\Internet Settings'; Mode='Named'; Names=@('AutoConfigURL', 'AutoDetect', 'ProxyEnable', 'ProxyServer', 'ProxyOverride') }
-        [pscustomobject]@{ Id='chromeBlocklist'; RelativePath='Software\Policies\Google\Chrome\URLBlocklist'; Mode='All'; Names=@() }
-        [pscustomobject]@{ Id='chromeAllowlist'; RelativePath='Software\Policies\Google\Chrome\URLAllowlist'; Mode='All'; Names=@() }
-        [pscustomobject]@{ Id='chromeProxy'; RelativePath='Software\Policies\Google\Chrome'; Mode='Named'; Names=@('ProxyMode', 'ProxyPacUrl') }
-        [pscustomobject]@{ Id='edgeBlocklist'; RelativePath='Software\Policies\Microsoft\Edge\URLBlocklist'; Mode='All'; Names=@() }
-        [pscustomobject]@{ Id='edgeAllowlist'; RelativePath='Software\Policies\Microsoft\Edge\URLAllowlist'; Mode='All'; Names=@() }
-        [pscustomobject]@{ Id='edgeProxy'; RelativePath='Software\Policies\Microsoft\Edge'; Mode='Named'; Names=@('ProxyMode', 'ProxyPacUrl') }
+        [pscustomobject]@{ Id='internetSettings'; RelativePath='Software\Microsoft\Windows\CurrentVersion\Internet Settings'; Mode='Named'; Names=@('AutoConfigURL', 'AutoDetect', 'ProxyEnable', 'ProxyServer', 'ProxyOverride'); Optional=$false }
+        [pscustomobject]@{ Id='chromeBlocklist'; RelativePath='Software\Policies\Google\Chrome\URLBlocklist'; Mode='All'; Names=@(); Optional=$true }
+        [pscustomobject]@{ Id='chromeAllowlist'; RelativePath='Software\Policies\Google\Chrome\URLAllowlist'; Mode='All'; Names=@(); Optional=$true }
+        [pscustomobject]@{ Id='chromeProxy'; RelativePath='Software\Policies\Google\Chrome'; Mode='Named'; Names=@('ProxyMode', 'ProxyPacUrl'); Optional=$true }
+        [pscustomobject]@{ Id='edgeBlocklist'; RelativePath='Software\Policies\Microsoft\Edge\URLBlocklist'; Mode='All'; Names=@(); Optional=$true }
+        [pscustomobject]@{ Id='edgeAllowlist'; RelativePath='Software\Policies\Microsoft\Edge\URLAllowlist'; Mode='All'; Names=@(); Optional=$true }
+        [pscustomobject]@{ Id='edgeProxy'; RelativePath='Software\Policies\Microsoft\Edge'; Mode='Named'; Names=@('ProxyMode', 'ProxyPacUrl'); Optional=$true }
     )
+}
+function Test-RegistryPermissionDenied {
+    param($ErrorRecord)
+    if ($null -eq $ErrorRecord) { return $false }
+    if ($ErrorRecord.CategoryInfo -and $ErrorRecord.CategoryInfo.Category -eq [System.Management.Automation.ErrorCategory]::PermissionDenied) { return $true }
+    $ex = $ErrorRecord.Exception
+    while ($ex) {
+        if ($ex -is [System.UnauthorizedAccessException] -or $ex -is [System.Security.SecurityException]) { return $true }
+        $ex = $ex.InnerException
+    }
+    $false
 }
 function Get-ManagedRegistryPath {
     param([string]$RegistryRoot, [string]$RelativePath)
@@ -153,26 +164,40 @@ function Set-InternetWhitelistRegistryValues {
     $patterns = @(Get-InternetWhitelistBrowserPatterns $entryList)
     $proxyOverride = Get-InternetWhitelistProxyOverride $entryList
     $effectiveBrowserPacUri = if ($BrowserPacUri) { $BrowserPacUri } else { $PacUri }
+    $skippedPolicies = New-Object System.Collections.Generic.List[string]
     foreach ($managed in (Get-InternetWhitelistManagedKeys)) {
         $path = Get-ManagedRegistryPath $RegistryRoot $managed.RelativePath
-        if ($managed.Id -eq 'internetSettings') {
-            Set-RegistryValue $path 'AutoConfigURL' $PacUri 'String'
-            Set-RegistryValue $path 'AutoDetect' 0 'DWord'
-            Set-RegistryValue $path 'ProxyEnable' 1 'DWord'
-            Set-RegistryValue $path 'ProxyServer' '127.0.0.1:9' 'String'
-            Set-RegistryValue $path 'ProxyOverride' $proxyOverride 'String'
-        } elseif ($managed.Id -like '*Blocklist') {
-            Clear-RegistryValues $path
-            Set-RegistryValue $path '1' '*' 'String'
-        } elseif ($managed.Id -like '*Allowlist') {
-            Clear-RegistryValues $path
-            for ($i = 0; $i -lt $patterns.Count; $i++) {
-                Set-RegistryValue $path ([string]($i + 1)) ([string]$patterns[$i]) 'String'
+        try {
+            if ($managed.Id -eq 'internetSettings') {
+                # Remove AutoConfigURL so Chrome/Edge/WinINET enforce the manual dead proxy + ProxyOverride
+                # instead of falling back to DIRECT on a blocked file:// PAC URL.
+                Remove-RegistryValue $path 'AutoConfigURL'
+                Set-RegistryValue $path 'AutoDetect' 0 'DWord'
+                Set-RegistryValue $path 'ProxyEnable' 1 'DWord'
+                Set-RegistryValue $path 'ProxyServer' '127.0.0.1:9' 'String'
+                Set-RegistryValue $path 'ProxyOverride' $proxyOverride 'String'
+            } elseif ($managed.Id -like '*Blocklist') {
+                Clear-RegistryValues $path
+                Set-RegistryValue $path '1' '*' 'String'
+            } elseif ($managed.Id -like '*Allowlist') {
+                Clear-RegistryValues $path
+                for ($i = 0; $i -lt $patterns.Count; $i++) {
+                    Set-RegistryValue $path ([string]($i + 1)) ([string]$patterns[$i]) 'String'
+                }
+            } elseif ($managed.Id -like '*Proxy') {
+                Set-RegistryValue $path 'ProxyMode' 'pac_script' 'String'
+                Set-RegistryValue $path 'ProxyPacUrl' $effectiveBrowserPacUri 'String'
             }
-        } elseif ($managed.Id -like '*Proxy') {
-            Set-RegistryValue $path 'ProxyMode' 'pac_script' 'String'
-            Set-RegistryValue $path 'ProxyPacUrl' $effectiveBrowserPacUri 'String'
+        } catch {
+            if ($managed.Optional -and (Test-RegistryPermissionDenied $_)) {
+                $skippedPolicies.Add($managed.Id)
+                continue
+            }
+            throw
         }
+    }
+    if ($skippedPolicies.Count -gt 0) {
+        Write-Warning "Could not write browser policy keys under HKCU\Software\Policies (access denied for this Windows user). System proxy whitelist in Internet Settings is active."
     }
 }
 function Restore-InternetWhitelistOriginals {
@@ -182,17 +207,22 @@ function Restore-InternetWhitelistOriginals {
         if ($null -eq $recordProperty) { throw "Saved internet whitelist state is missing managed key '$($managed.Id)'." }
         $record = $recordProperty.Value
         $path = Get-ManagedRegistryPath $RegistryRoot $managed.RelativePath
-        if (-not $record.KeyExists) {
-            if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force }
-            continue
-        }
-        if ($managed.Mode -eq 'All') { Clear-RegistryValues $path } else { foreach ($name in $managed.Names) { Remove-RegistryValue $path $name } }
-        $valuesSnapshot = $record.Values
-        if ($valuesSnapshot) {
-            foreach ($property in @($valuesSnapshot.PSObject.Properties)) {
-                $snapshot = $property.Value
-                if ($snapshot -and $snapshot.Exists) { Set-RegistryValue $path $property.Name $snapshot.Value $snapshot.Kind }
+        try {
+            if (-not $record.KeyExists) {
+                if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force }
+                continue
             }
+            if ($managed.Mode -eq 'All') { Clear-RegistryValues $path } else { foreach ($name in $managed.Names) { Remove-RegistryValue $path $name } }
+            $valuesSnapshot = $record.Values
+            if ($valuesSnapshot) {
+                foreach ($property in @($valuesSnapshot.PSObject.Properties)) {
+                    $snapshot = $property.Value
+                    if ($snapshot -and $snapshot.Exists) { Set-RegistryValue $path $property.Name $snapshot.Value $snapshot.Kind }
+                }
+            }
+        } catch {
+            if ($managed.Optional -and (Test-RegistryPermissionDenied $_)) { continue }
+            throw
         }
     }
 }

@@ -49,8 +49,8 @@ try {
     Assert-True ([IO.File]::Exists($pacPath) -and [IO.File]::ReadAllText($pacPath).Contains('"example.com"')) 'PAC file written with the allowed host'
     Assert-True ([IO.File]::Exists($statePath)) 'state backup written before registry changes'
     $internet = Get-RegistryValues $internetPath
-    Assert-True ($internet['AutoConfigURL'] -eq $pacUri) 'WinINET auto-config points at the PAC file'
-    Assert-True ($internet['ProxyServer'] -eq '127.0.0.1:9') 'static fallback proxy is dead'
+    Assert-True (-not $internet.ContainsKey('AutoConfigURL')) 'WinINET clears AutoConfigURL so dead proxy + ProxyOverride takes effect'
+    Assert-True ($internet['ProxyEnable'] -eq 1 -and $internet['ProxyServer'] -eq '127.0.0.1:9') 'WinINET enables dead static proxy'
     Assert-True ($internet['ProxyOverride'].Contains('example.com') -and $internet['ProxyOverride'].Contains('*.example.com')) 'WinINET ProxyOverride includes allowed hosts'
     $block = Get-RegistryValues $blockPath
     Assert-True ($block['1'] -eq '*') 'Chrome URLBlocklist blocks everything by default'
