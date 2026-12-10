@@ -136,6 +136,15 @@ function Open-ListFile {
   try { Start-Process -FilePath 'notepad.exe' -ArgumentList ('"' + $path + '"') }
   catch { Set-Banner 'error' 'Não foi possível abrir o arquivo' $_.Exception.Message }
 }
+# Opens an http(s) link from the header in the default browser and marks the navigation handled.
+function Open-ExternalLink {
+  param($NavigateArgs)
+  $NavigateArgs.Handled = $true
+  $uri = $NavigateArgs.Uri
+  if (-not $uri -or $uri.Scheme -notin @('https', 'http')) { return }
+  try { Start-Process -FilePath $uri.AbsoluteUri | Out-Null }
+  catch { Set-Banner 'error' 'Não foi possível abrir o link' $_.Exception.Message }
+}
 function Set-FormEnabled {
   param([bool]$Enabled)
   $script:FormEnabled = $Enabled
@@ -710,6 +719,11 @@ function Wire-UI {
   }) | Out-Null
   if ($script:UpdateButton) {
     $script:UpdateButton.Add_Click({ Invoke-UpdateButtonClick }) | Out-Null
+  }
+  # Header links (tutorial video, GitHub repo) open in the default browser; the URLs live in App.xaml.
+  foreach ($linkName in @('TutorialLink', 'RepoLink')) {
+    $link = Get-Control $linkName
+    if ($link) { $link.Add_RequestNavigate({ param($sender, $eventArgs) Open-ExternalLink $eventArgs }) | Out-Null }
   }
 }
 function Stop-UpdateJob {

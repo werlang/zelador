@@ -301,6 +301,13 @@
      <Button x:Name="UpdateButton" Visibility="Collapsed" HorizontalAlignment="Right" Margin="0,0,0,5" Padding="9,3"
           FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource OnPine}" Background="#26FFFFFF"
           BorderBrush="#55FFFFFF" BorderThickness="1" Cursor="Hand" AutomationProperties.Name="Atualização do Zelador"/>
+     <TextBlock HorizontalAlignment="Right" FontSize="11" Margin="0,0,0,3">
+      <Hyperlink x:Name="TutorialLink" NavigateUri="https://youtu.be/q0OF56FLMh8" Foreground="{DynamicResource OnPine}" Cursor="Hand"
+           ToolTip="Abre o tutorial do Zelador no YouTube" AutomationProperties.Name="Tutorial em vídeo">▶ Tutorial em vídeo</Hyperlink>
+      <Run Text="  ·  " Foreground="{DynamicResource OnPineMuted}"/>
+      <Hyperlink x:Name="RepoLink" NavigateUri="https://github.com/werlang/zelador" Foreground="{DynamicResource OnPine}" Cursor="Hand"
+           ToolTip="Abre o repositório do Zelador no GitHub" AutomationProperties.Name="Repositório no GitHub">GitHub</Hyperlink>
+     </TextBlock>
      <TextBlock x:Name="ProjectPathText" MaxWidth="330" HorizontalAlignment="Right"
           Foreground="{DynamicResource OnPineMuted}" FontSize="10" TextTrimming="CharacterEllipsis"
          />
