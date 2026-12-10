@@ -1,0 +1,20 @@
+# Dependências do vídeo
+node_modules/
+
+# Ambiente Python da bateria de vozes
+.venv/
+__pycache__/
+*.pyc
+
+# Artefatos gerados
+out/
+script/out/
+voice/models/
+voice/bench/*.wav
+*.wav
+*.mp4
+dist/
+
+# Caches de download (modelos)
+.cache/
+.DS_Store
