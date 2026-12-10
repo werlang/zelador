@@ -17,7 +17,7 @@ import soundfile as sf
 PROMO = Path(__file__).resolve().parents[1]
 TIMING = PROMO / "out" / "timing.json"
 VOICE = PROMO / "public" / "voice"
-MUSIC = PROMO / "public" / "music" / "zelador-music.wav"
+MUSIC = PROMO / "public" / "music" / "zelador-music-mix.wav"
 
 
 def normalize_words(text: str) -> list[str]:

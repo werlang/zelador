@@ -10,6 +10,7 @@
     "thumbnail": "remotion still Thumbnail out/thumbnail.png",
     "voice": "node scripts/voice.mjs",
     "music": "node scripts/music.mjs",
+    "music:bless": "node scripts/music.mjs --bless",
     "render": "node scripts/render.mjs",
     "check": "node scripts/check.mjs"
   },
