@@ -1,6 +1,6 @@
 import {execFileSync, spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {existsSync, readFileSync, unlinkSync} from 'node:fs';
+import {existsSync, readdirSync, readFileSync, statSync, unlinkSync} from 'node:fs';
 import path from 'node:path';
 
 const root = process.cwd();
@@ -26,6 +26,8 @@ if (existsSync(mp4)) {
 const video = probe?.streams?.find((stream) => stream.codec_type === 'video');
 const audio = probe?.streams?.find((stream) => stream.codec_type === 'audio');
 const duration = probe ? Number(probe.format.duration) : 0;
+const sizeBytes = existsSync(mp4) ? statSync(mp4).size : 0;
+const bitrateKbps = probe ? Number(probe.format.bit_rate) / 1000 : 0;
 
 add(
   '1. MP4 1920×1080 30 fps h264+aac, 150–270 s',
@@ -36,9 +38,10 @@ add(
     video?.height === 1080 &&
     video?.r_frame_rate === '30/1' &&
     duration >= 150 &&
-    duration <= 270,
+    duration <= 270 &&
+    sizeBytes <= 150 * 1024 * 1024,
   probe
-    ? `${video?.codec_name} ${video?.width}×${video?.height} ${video?.r_frame_rate}fps + ${audio?.codec_name}, ${duration.toFixed(2)}s, md5 ${md5(mp4)}`
+    ? `${video?.codec_name} ${video?.width}×${video?.height} ${video?.r_frame_rate}fps + ${audio?.codec_name}, ${duration.toFixed(2)}s, ${bitrateKbps.toFixed(0)} kb/s, ${(sizeBytes / 1024 / 1024).toFixed(1)} MB, md5 ${md5(mp4)}`
     : 'arquivo ausente',
 );
 
@@ -151,22 +154,56 @@ if (stillsOk) {
 add('7. Um still 1920×1080 por cena', stillsOk, stillDetail);
 
 const mainMusic = path.join(root, 'public', 'music', 'zelador-music.wav');
+const expectedPath = path.join(root, 'music', 'expected.json');
 const musicA = path.join(root, 'out', 'audio', 'check-music-a.wav');
 const musicB = path.join(root, 'out', 'audio', 'check-music-b.wav');
 let musicOk = false;
 let musicDetail = 'arquivo ausente';
-if (existsSync(mainMusic) && existsSync(python)) {
-  run(python, ['music/generate.py', '--out', musicA]);
-  run(python, ['music/generate.py', '--out', musicB]);
+if (existsSync(mainMusic) && existsSync(expectedPath) && existsSync(python)) {
+  const expected = JSON.parse(readFileSync(expectedPath, 'utf8'));
+  const timingHash = createHash('sha256').update(readFileSync(path.join(root, 'out', 'timing.json'))).digest('hex');
+  run(python, ['music/generate.py', '--out', musicA, '--no-expected']);
+  run(python, ['music/generate.py', '--out', musicB, '--no-expected']);
   const mainHash = md5(mainMusic);
   const aHash = md5(musicA);
   const bHash = md5(musicB);
-  musicOk = mainHash === aHash && aHash === bHash;
-  musicDetail = `md5 ${mainHash} (2 gerações ${aHash === bHash ? 'iguais' : 'diferentes'})`;
+  const same = mainHash === aHash && aHash === bHash;
+  const timingMatches = timingHash === expected.timingSha256;
+  musicOk = same && timingMatches && mainHash === expected.md5;
+  musicDetail = same
+    ? `md5 ${mainHash}; esperado ${expected.md5}; timing ${timingMatches ? 'confere' : 'divergente'}`
+    : `gerações divergentes: ${aHash} vs ${bHash} (main ${mainHash}, esperado ${expected.md5})`;
   unlinkSync(musicA);
   unlinkSync(musicB);
 }
-add('8. Música determinística (mesma seed ⇒ mesmo md5)', musicOk, musicDetail);
+add('8. Música determinística (mesma seed e mesmo timing ⇒ mesmo md5)', musicOk, musicDetail);
+
+const anchorsPath = path.join(root, 'out', 'anchors.json');
+let anchorsOk = false;
+let anchorsDetail = 'out/anchors.json ausente';
+if (existsSync(anchorsPath)) {
+  const anchorData = JSON.parse(readFileSync(anchorsPath, 'utf8'));
+  const byScene = new Map();
+  for (const anchor of anchorData.anchors ?? []) {
+    byScene.set(anchor.scene, (byScene.get(anchor.scene) ?? 0) + 1);
+    const scene = timing.scenes.find((item) => item.number === anchor.scene);
+    const sentence = scene?.sentences?.[anchor.sentence];
+    const valid = Boolean(scene && sentence && anchor.element && Math.abs(anchor.start - sentence.start) <= 0.3);
+    if (!valid) anchorsOk = false;
+  }
+  const allScenes = timing.scenes.every((scene) => (byScene.get(scene.number) ?? 0) >= 1);
+  const anchorStills = existsSync(path.join(root, 'out', 'stills'))
+    ? readdirSync(path.join(root, 'out', 'stills')).filter((name) => name.startsWith('anchor-') && name.endsWith('.png'))
+    : [];
+  const stillsOk = anchorStills.length >= 3;
+  anchorsOk = (anchorData.anchors ?? []).every((anchor) => {
+    const scene = timing.scenes.find((item) => item.number === anchor.scene);
+    const sentence = scene?.sentences?.[anchor.sentence];
+    return Boolean(scene && sentence && anchor.element && Math.abs(anchor.start - sentence.start) <= 0.3);
+  }) && allScenes && stillsOk;
+  anchorsDetail = `${anchorData.anchors?.length ?? 0} âncoras em ${byScene.size}/10 cenas, ${anchorStills.length} stills de âncora`;
+}
+add('9. Âncoras frase → elemento dentro de ±0,3 s', anchorsOk, anchorsDetail);
 
 const failed = results.filter((item) => !item.ok);
 console.log(`\n${results.length - failed.length}/${results.length} verificações passaram.`);
