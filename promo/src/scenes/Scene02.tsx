@@ -1,6 +1,8 @@
 import type React from 'react';
 import {interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
+import {WindowsTitleBar} from '../components/WindowsTitleBar';
 import {colors, radii, weights} from '../theme/tokens';
+import {anchorTime} from '../video/anchors';
 import type {TimingScene} from '../video/timing';
 import {MONO, Panel, PendriveGraphic, SceneFrame} from './common';
 
@@ -17,86 +19,77 @@ const TREE = [
 export const Scene02: React.FC<{scene: TimingScene}> = ({scene}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const progress = interpolate(frame, [1.2 * fps, 5.5 * fps], [0, 1], {
+  const downloadAt = anchorTime(2, 'download');
+  const treeAt = anchorTime(2, 'tree');
+  const bancoAt = anchorTime(2, 'banco');
+  const openAt = anchorTime(2, 'open');
+
+  const progress = interpolate(frame, [downloadAt * fps, (treeAt - 0.2) * fps], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
   const treeOpacity = (index: number) =>
-    interpolate(frame, [(2.2 + index * 0.45) * fps, (2.2 + index * 0.45) * fps + 0.4 * fps], [0, 1], {
+    interpolate(frame, [(treeAt + index * 0.18) * fps, (treeAt + index * 0.18 + 0.35) * fps], [0, 1], {
       extrapolateLeft: 'clamp',
       extrapolateRight: 'clamp',
     });
-  const arrowWidth = interpolate(frame, [4.5 * fps, 6.2 * fps], [0, 150], {
+  const arrowWidth = interpolate(frame, [downloadAt * fps, (treeAt + 0.4) * fps], [0, 150], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
 
   return (
     <SceneFrame number={scene.number} title={scene.title}>
-      <Panel style={{position: 'absolute', left: 80, top: 190, width: 760, height: 430}}>
-        <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
-          <div style={{width: 9, height: 9, borderRadius: '50%', background: colors.lineStrong}} />
-          <div style={{width: 9, height: 9, borderRadius: '50%', background: colors.lineStrong}} />
-          <div style={{width: 9, height: 9, borderRadius: '50%', background: colors.lineStrong}} />
-          <div style={{fontSize: 15, color: colors.muted, marginLeft: 8, fontFamily: MONO}}>Releases</div>
-        </div>
-        <div style={{fontFamily: MONO, fontSize: 21, color: colors.pine, marginTop: 22, lineHeight: 1.35}}>
-          github.com/werlang/zelador/releases
-        </div>
-        <div
-          style={{
-            marginTop: 26,
-            border: `1px solid ${colors.line}`,
-            borderRadius: radii.control,
-            padding: '14px 16px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 14,
-            background: colors.putty,
-          }}
-        >
+      <Panel style={{position: 'absolute', left: 80, top: 290, width: 760, height: 300, padding: 0, overflow: 'hidden'}}>
+        <WindowsTitleBar title="navegador" variant="light" height={30} />
+        <div style={{padding: '20px 24px'}}>
+          <div style={{fontFamily: MONO, fontSize: 17, color: colors.muted}}>Releases</div>
+          <div style={{fontFamily: MONO, fontSize: 23, color: colors.pine, marginTop: 14, lineHeight: 1.3}}>
+            github.com/werlang/zelador/releases
+          </div>
           <div
             style={{
-              width: 54,
-              height: 62,
-              border: `2px solid ${colors.green}`,
-              background: colors.paper,
+              marginTop: 20,
+              border: `1px solid ${colors.line}`,
+              borderRadius: radii.control,
+              padding: '12px 14px',
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'center',
-              fontFamily: MONO,
-              fontSize: 12,
-              fontWeight: weights.bold,
-              color: colors.greenDark,
+              gap: 14,
+              background: colors.putty,
             }}
           >
-            ZIP
+            <div
+              style={{
+                width: 50,
+                height: 58,
+                border: `2px solid ${colors.green}`,
+                background: colors.paper,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontFamily: MONO,
+                fontSize: 12,
+                fontWeight: weights.bold,
+                color: colors.greenDark,
+              }}
+            >
+              ZIP
+            </div>
+            <div style={{fontFamily: MONO, fontSize: 22, color: colors.ink}}>Zelador-v0.3.3.zip</div>
           </div>
-          <div style={{minWidth: 0}}>
-            <div style={{fontFamily: MONO, fontSize: 21, color: colors.ink}}>Zelador-v0.3.3.zip</div>
-            <div style={{fontSize: 14, color: colors.muted, marginTop: 3}}>extrair no pendrive</div>
+          <div style={{height: 8, background: colors.line, borderRadius: 4, marginTop: 20, overflow: 'hidden'}}>
+            <div style={{height: '100%', width: `${progress * 100}%`, background: colors.green}} />
           </div>
-        </div>
-        <div style={{height: 8, background: colors.line, borderRadius: 4, marginTop: 28, overflow: 'hidden'}}>
-          <div style={{height: '100%', width: `${progress * 100}%`, background: colors.green}} />
         </div>
       </Panel>
 
-      <div
-        style={{
-          position: 'absolute',
-          left: 858,
-          top: 388,
-          width: arrowWidth,
-          height: 2,
-          background: colors.green,
-        }}
-      />
+      <div style={{position: 'absolute', left: 858, top: 442, width: arrowWidth, height: 2, background: colors.green}} />
       <div
         style={{
           position: 'absolute',
           left: 1000,
-          top: 378,
+          top: 432,
           width: 18,
           height: 18,
           borderTop: `2px solid ${colors.green}`,
@@ -106,23 +99,27 @@ export const Scene02: React.FC<{scene: TimingScene}> = ({scene}) => {
         }}
       />
 
-      <Panel style={{position: 'absolute', left: 1030, top: 170, width: 810, height: 650}}>
-        <div style={{fontSize: 22, fontWeight: weights.semiBold, color: colors.pine}}>Pendrive</div>
-        <PendriveGraphic style={{marginTop: 22}} label="ZELADOR" />
-        <div style={{marginTop: 34, fontFamily: MONO, fontSize: 21, lineHeight: 1.6, color: colors.ink}}>
-          {TREE.map((line, index) => (
-            <div
-              key={line}
-              style={{
-                opacity: treeOpacity(index),
-                color: line === 'E:\\' ? colors.pine : colors.ink,
-                fontWeight: line === 'E:\\' ? weights.bold : weights.regular,
-                whiteSpace: 'pre',
-              }}
-            >
-              {line}
-            </div>
-          ))}
+      <Panel style={{position: 'absolute', left: 1030, top: 250, width: 810, height: 470}}>
+        <div style={{fontSize: 24, fontWeight: weights.semiBold, color: colors.pine}}>Pendrive</div>
+        <PendriveGraphic style={{marginTop: 20}} label="ZELADOR" />
+        <div style={{marginTop: 32, fontFamily: MONO, fontSize: 22, lineHeight: 1.6, color: colors.ink}}>
+          {TREE.map((line, index) => {
+            const isBanco = index === TREE.length - 1 && frame >= bancoAt * fps;
+            const isExe = index === 1 && frame >= openAt * fps;
+            return (
+              <div
+                key={line}
+                style={{
+                  opacity: treeOpacity(index),
+                  color: isBanco || isExe ? colors.greenDark : line === 'E:\\' ? colors.pine : colors.ink,
+                  fontWeight: isBanco || isExe || line === 'E:\\' ? weights.bold : weights.regular,
+                  whiteSpace: 'pre',
+                }}
+              >
+                {line}
+              </div>
+            );
+          })}
         </div>
       </Panel>
     </SceneFrame>

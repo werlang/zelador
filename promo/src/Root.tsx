@@ -1,5 +1,6 @@
 import type React from 'react';
 import {Composition, Still} from 'remotion';
+import {Thumbnail} from './components/Thumbnail';
 import {WindowStill} from './components/WindowStill';
 import {calculateTutorialMetadata, Tutorial, type TutorialProps} from './video/Tutorial';
 import {TOTAL_FRAMES} from './video/timing';
@@ -17,5 +18,6 @@ export const RemotionRoot: React.FC = () => (
       calculateMetadata={calculateTutorialMetadata}
     />
     <Still id="WindowStill" component={WindowStill} width={1920} height={1080} />
+    <Still id="Thumbnail" component={Thumbnail} width={1280} height={720} />
   </>
 );

@@ -35,12 +35,33 @@ export const typography = {
   sectionTitle: 18,
   groupHeader: 10,
   cardTitle: 13,
-  cardHint: 11,
+  cardHint: 12,
   detailLabel: 12,
   field: 13,
   button: 13,
   status: 12,
   statusHint: 9.5,
+} as const;
+
+/**
+ * Zona segura da legenda: os 150 px de baixo ficam reservados para as
+ * legendas. Conteúdo narrado nunca entra nessa faixa.
+ */
+export const layout = {
+  captionSafeHeight: 150,
+  captionBottom: 24,
+  captionMaxWidth: 1720,
+  captionFontSize: 28,
+  windowFocusScale: 1.26,
+  windowFocusTop: 32,
+} as const;
+
+/** Cores do console do Windows, sem reutilizar a paleta Pine da interface. */
+export const consoleColors = {
+  background: '#0C0C0C',
+  bar: '#1A1A1A',
+  text: '#F2F2F2',
+  muted: '#B8B8B8',
 } as const;
 
 export const weights = {

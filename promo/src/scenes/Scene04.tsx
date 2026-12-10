@@ -1,6 +1,6 @@
 import type React from 'react';
 import {useCurrentFrame, useVideoConfig} from 'remotion';
-import {colors, typography, weights} from '../theme/tokens';
+import {anchorTime} from '../video/anchors';
 import type {TimingScene} from '../video/timing';
 import {FileCard, SceneFrame} from './common';
 
@@ -48,13 +48,19 @@ const FILES = [
 
 export const Scene04: React.FC<{scene: TimingScene}> = ({scene}) => {
   const frame = useCurrentFrame();
-  const {durationInFrames} = useVideoConfig();
-  const active = Math.min(3, Math.floor((frame / durationInFrames) * 4));
+  const {fps} = useVideoConfig();
+  const anchors = [
+    anchorTime(4, 'cleanup-folders') * fps,
+    anchorTime(4, 'extensions') * fps,
+    anchorTime(4, 'monitored-processes') * fps,
+    anchorTime(4, 'allowed-hosts') * fps,
+  ];
+  const active = frame >= anchors[3] ? 3 : frame >= anchors[2] ? 2 : frame >= anchors[1] ? 1 : frame >= anchors[0] ? 0 : -1;
   const positions = [
-    {left: 80, top: 188},
-    {left: 980, top: 188},
-    {left: 80, top: 520},
-    {left: 980, top: 520},
+    {left: 80, top: 290},
+    {left: 1040, top: 290},
+    {left: 80, top: 540},
+    {left: 1040, top: 540},
   ];
 
   return (
@@ -65,26 +71,11 @@ export const Scene04: React.FC<{scene: TimingScene}> = ({scene}) => {
           name={file.name}
           lines={file.lines}
           active={active === index}
-          style={{
-            position: 'absolute',
-            width: 760,
-            height: 300,
-            ...positions[index],
-          }}
+          titleSize={21}
+          lineSize={17}
+          style={{position: 'absolute', width: 800, height: 230, ...positions[index]}}
         />
       ))}
-      <div
-        style={{
-          position: 'absolute',
-          left: 80,
-          top: 850,
-          fontSize: typography.cardHint,
-          color: colors.muted,
-          fontWeight: weights.regular,
-        }}
-      >
-        Linhas com # são comentários; o Zelador lê os quatro arquivos de config/.
-      </div>
     </SceneFrame>
   );
 };

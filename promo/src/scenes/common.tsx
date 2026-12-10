@@ -1,6 +1,7 @@
 import type React from 'react';
 import {AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
-import {colors, radii, shadow, typography, weights} from '../theme/tokens';
+import {WindowsTitleBar} from '../components/WindowsTitleBar';
+import {colors, consoleColors, radii, shadow, typography, weights} from '../theme/tokens';
 
 export const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 
@@ -94,57 +95,57 @@ export const MonoText: React.FC<{
 type ConsoleLine = string | {text: string; color?: string};
 
 export const ConsolePanel: React.FC<{
-  title: string;
+  title?: string;
   lines: ConsoleLine[];
+  lineTimes?: number[];
   fontSize?: number;
   style?: React.CSSProperties;
-}> = ({title, lines, fontSize = 20, style}) => (
-  <div
-    style={{
-      background: colors.pine,
-      border: `1px solid ${colors.pineSoft}`,
-      borderRadius: radii.card,
-      overflow: 'hidden',
-      boxShadow: shadow.panel,
-      ...style,
-    }}
-  >
+}> = ({title = 'C:\\Windows\\System32\\cmd.exe', lines, lineTimes, fontSize = 20, style}) => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  return (
     <div
       style={{
-        height: 38,
-        background: colors.pineSoft,
-        display: 'flex',
-        alignItems: 'center',
-        gap: 7,
-        padding: '0 14px',
-        boxSizing: 'border-box',
+        background: consoleColors.background,
+        border: `1px solid ${consoleColors.bar}`,
+        borderRadius: radii.card,
+        overflow: 'hidden',
+        boxShadow: shadow.panel,
+        ...style,
       }}
     >
-      <div style={{width: 9, height: 9, borderRadius: '50%', background: colors.green}} />
-      <div style={{width: 9, height: 9, borderRadius: '50%', background: colors.amber}} />
-      <div style={{width: 9, height: 9, borderRadius: '50%', background: colors.danger}} />
-      <div style={{fontSize: 12, color: colors.onPineMuted, marginLeft: 8, fontFamily: MONO}}>{title}</div>
+      <WindowsTitleBar title={title} variant="console" height={30} />
+      <div style={{padding: '18px 20px', fontFamily: MONO, fontSize, lineHeight: 1.55, color: consoleColors.text}}>
+        {lines.map((line, index) => {
+          const text = typeof line === 'string' ? line : line.text;
+          const color = typeof line === 'string' ? consoleColors.text : line.color ?? consoleColors.text;
+          const start = lineTimes?.[index];
+          const opacity =
+            start === undefined
+              ? 1
+              : interpolate(frame, [start * fps - 0.35 * fps, start * fps], [0, 1], {
+                  extrapolateLeft: 'clamp',
+                  extrapolateRight: 'clamp',
+                });
+          return (
+            <div key={`${index}-${text}`} style={{color, whiteSpace: 'pre-wrap', opacity}}>
+              {text}
+            </div>
+          );
+        })}
+      </div>
     </div>
-    <div style={{padding: '18px 20px', fontFamily: MONO, fontSize, lineHeight: 1.55, color: colors.onPine}}>
-      {lines.map((line, index) => {
-        const text = typeof line === 'string' ? line : line.text;
-        const color = typeof line === 'string' ? colors.onPine : line.color ?? colors.onPine;
-        return (
-          <div key={`${index}-${text}`} style={{color, whiteSpace: 'pre-wrap'}}>
-            {text}
-          </div>
-        );
-      })}
-    </div>
-  </div>
-);
+  );
+};
 
 export const FileCard: React.FC<{
   name: string;
   lines: string[];
   active?: boolean;
+  titleSize?: number;
+  lineSize?: number;
   style?: React.CSSProperties;
-}> = ({name, lines, active = false, style}) => (
+}> = ({name, lines, active = false, titleSize = 19, lineSize = 15, style}) => (
   <div
     style={{
       background: colors.paper,
@@ -156,10 +157,10 @@ export const FileCard: React.FC<{
       ...style,
     }}
   >
-    <div style={{fontFamily: MONO, fontSize: 19, fontWeight: weights.semiBold, color: colors.pine, marginBottom: 8}}>
+    <div style={{fontFamily: MONO, fontSize: titleSize, fontWeight: weights.semiBold, color: colors.pine, marginBottom: 8}}>
       {name}
     </div>
-    <div style={{fontFamily: MONO, fontSize: 15, lineHeight: 1.55, color: colors.ink}}>
+    <div style={{fontFamily: MONO, fontSize: lineSize, lineHeight: 1.55, color: colors.ink}}>
       {lines.map((line, index) => (
         <div key={`${index}-${line}`} style={{color: line.trimStart().startsWith('#') ? colors.muted : colors.ink}}>
           {line}
@@ -247,7 +248,7 @@ export const Timeline: React.FC<{
       />
       {steps.map((step, index) => {
         const start = step.time * fps;
-        const revealed = interpolate(frame, [start, start + 0.45 * fps], [0, 1], {
+        const revealed = interpolate(frame, [start - 0.35 * fps, start], [0, 1], {
           extrapolateLeft: 'clamp',
           extrapolateRight: 'clamp',
         });

@@ -1,6 +1,7 @@
 import type React from 'react';
-import {Img, staticFile} from 'remotion';
+import {staticFile} from 'remotion';
 import {colors, radii, space, typography, weights} from '../../theme/tokens';
+import {WindowsTitleBar} from '../WindowsTitleBar';
 import {DependentCard, DetailRow, FieldDetail, SettingCard} from './cards';
 import {
   DEFAULT_FIELDS,
@@ -134,76 +135,6 @@ const ImpactCard: React.FC<{summary: string; lead: string; saveStatus: string; c
   </div>
 );
 
-const WindowControl: React.FC<{kind: 'minimize' | 'maximize' | 'close'}> = ({kind}) => (
-  <div
-    style={{
-      width: 46,
-      height: 32,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      flexShrink: 0,
-    }}
-  >
-    {kind === 'minimize' ? <div style={{width: 10, height: 1, background: colors.onPineMuted}} /> : null}
-    {kind === 'maximize' ? (
-      <div style={{width: 9, height: 9, border: `1px solid ${colors.onPineMuted}`}} />
-    ) : null}
-    {kind === 'close' ? (
-      <div style={{position: 'relative', width: 10, height: 10}}>
-        <div
-          style={{
-            position: 'absolute',
-            top: 4.5,
-            left: -1,
-            width: 12,
-            height: 1,
-            background: colors.onPineMuted,
-            rotate: '45deg',
-          }}
-        />
-        <div
-          style={{
-            position: 'absolute',
-            top: 4.5,
-            left: -1,
-            width: 12,
-            height: 1,
-            background: colors.onPineMuted,
-            rotate: '-45deg',
-          }}
-        />
-      </div>
-    ) : null}
-  </div>
-);
-
-// A barra de título do Windows mostra o ícone da janela (native/SessionApp.ps1:877-880),
-// o título da janela (native/App.xaml:4) e os controles padrão; sem marca da Microsoft.
-const TitleBar: React.FC = () => (
-  <div
-    style={{
-      height: 32,
-      background: colors.pine,
-      borderBottom: `1px solid ${colors.pineSoft}`,
-      display: 'flex',
-      alignItems: 'center',
-      paddingLeft: 12,
-      gap: 8,
-      boxSizing: 'border-box',
-      flexShrink: 0,
-    }}
-  >
-    <Img src={staticFile('zelador.png')} style={{width: 16, height: 16}} />
-    <div style={{fontSize: 12, color: colors.onPine, lineHeight: 1}}>Zelador</div>
-    <div style={{marginLeft: 'auto', display: 'flex', height: '100%'}}>
-      <WindowControl kind="minimize" />
-      <WindowControl kind="maximize" />
-      <WindowControl kind="close" />
-    </div>
-  </div>
-);
-
 const Header: React.FC<{projectPath: string; version: string}> = ({projectPath, version}) => (
   <div
     style={{
@@ -318,7 +249,7 @@ export const ZeladorWindow: React.FC<ZeladorWindowProps> = ({
         boxSizing: 'border-box',
       }}
     >
-      <TitleBar />
+      <WindowsTitleBar title="Zelador" iconSrc={staticFile('zelador.png')} height={32} />
       <Header projectPath={projectPath} version={version} />
 
       <div style={{flex: 1, position: 'relative', overflow: 'hidden'}}>

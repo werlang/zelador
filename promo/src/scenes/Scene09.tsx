@@ -2,7 +2,8 @@ import type React from 'react';
 import {interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
 import {WindowStage} from '../components/WindowStage';
 import {QuietButton} from '../components/zelador/primitives';
-import {colors, radii, shadow, weights} from '../theme/tokens';
+import {colors, layout, radii, shadow, weights} from '../theme/tokens';
+import {anchorTime} from '../video/anchors';
 import type {TimingScene} from '../video/timing';
 import {MONO, Panel, SceneFrame} from './common';
 
@@ -17,19 +18,20 @@ const CODE = [
 export const Scene09: React.FC<{scene: TimingScene}> = ({scene}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const fade = interpolate(frame, [7.2 * fps, 8.0 * fps], [0, 1], {
+  const editorAt = anchorTime(9, 'editor');
+  const fade = interpolate(frame, [(editorAt - 0.6) * fps, editorAt * fps], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
-  const windowOpacity = 1 - fade;
+  const windowOpacity = fade > 0.5 ? 0 : 1 - fade * 2;
   const editorOpacity = fade;
 
   return (
     <SceneFrame number={scene.number} title={scene.title} titleWidth={210}>
       <WindowStage
-        scale={1.365}
-        left={332.1}
-        top={4}
+        scale={layout.windowFocusScale}
+        left={(1920 - 920 * layout.windowFocusScale) / 2}
+        top={layout.windowFocusTop}
         style={{opacity: windowOpacity}}
         banner={{
           kind: 'error',
