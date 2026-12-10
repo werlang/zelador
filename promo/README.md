@@ -2,13 +2,16 @@
 
 Rodada 1: roteiro citado, dicionário de pronúncia e bateria de vozes TTS locais.
 Rodada 2: correções de visual, projeto Remotion e recriação da janela do Zelador.
-Rodada 3: narração Kokoro pf_dora, música determinística, 10 cenas, legendas,
-capítulos, MP4 final e o portão `npm run check`.
-Nada aqui é gerado por IA na nuvem: TTS e transcrição rodam na máquina.
+Rodada 3: música determinística, cenas, legendas, capítulos, MP4 final e o
+portão `npm run check`.
+Versão atual: roteiro de 8 cenas (~3 min) que explica **para que serve** cada
+recurso, narração com **Gemini 3.8 Flash TTS** (voz `Sulafat`) e trilha em Ré
+maior. O vídeo em si não é gerado por IA: tudo é desenhado em código (Remotion).
+A transcrição de conferência (faster-whisper) roda na máquina.
 
 ## Roteiro e texto falado
 
-- `script/roteiro.md` — roteiro pt-BR em 10 cenas. Cada afirmação factual cita
+- `script/roteiro.md` — roteiro pt-BR em 8 cenas. Cada afirmação factual cita
   `arquivo:linha` do repositório; os textos de interface vêm de `native/App.xaml`.
 - `script/pronuncia.json` — dicionário `{ "original": "falado" }`.
   Casamento por **palavra inteira**, sem diferenciar maiúsculas/minúsculas
@@ -101,38 +104,49 @@ projeto Remotion da rodada 2; a rodada 3 adiciona voz, música, cenas e render.
 
 Pré-requisitos: Node.js (npm), Python 3.11 em `/opt/homebrew/bin/python3.11`
 ou `python3.11`, e `ffmpeg` no `PATH`. O pipeline foi executado no macOS arm64.
-O primeiro `npm run voice` baixa o Kokoro; o primeiro render baixa o browser do
-Remotion. Depois disso, voz, música e transcrição rodam locais.
+`npm run voice` precisa de `GEMINI_API_KEY` no ambiente (só na primeira vez:
+as respostas ficam em cache em `voice/cache/`, ignorado pelo Git). O primeiro
+render baixa o browser do Remotion.
 
 ```bash
 cd promo
 npm ci
 npm run typecheck
 npm run voice     # cria .venv/baixa modelos, sintetiza cena-NN.wav e timing.json
-npm run music     # gera public/music/zelador-music.wav com duck
+npm run music     # gera a trilha base (seed + timing, sem voz)
+npm run music:bless # assina music/expected.json após mudar o roteiro
 npm run render    # stills, MP4 Remotion, loudnorm 2 passadas, capítulos
 npm run check     # portão com os 9 itens medidos
 ```
 
-- `voice/synthesize.py` sintetiza **frase a frase** com Kokoro `pf_dora`, a
-  partir de `script/out/cena-NN.falado.txt`, com pausa fixa de 0,35 s. A legenda
-  usa o texto original de `script/out/cena-NN.txt`. `out/timing.json` tem, por
-  cena, áudio + padding declarado (0,5 s + 0,5 s), e por frase início/fim.
-  Se existir `voice/recorded/cena-NN.wav`, ele vence o TTS; o alinhamento usa
-  timestamps de palavra do faster-whisper e cai para proporção por caracteres.
-- `music/generate.py` gera pad + lo-fi determinístico (seed 20261210, 76 BPM),
-  com fade e duck calculado pelo timing. A meta é 17 dB RMS abaixo da voz nos
-  trechos de fala; o check mede 15–20 dB com as trilhas separadas.
-  `music/expected.json` registra a seed, o SHA-256 do `timing.json` e o md5
-  esperado; duas gerações com o mesmo timing precisam bater com esse md5.
-- `src/video/Tutorial.tsx` monta as 10 cenas com `Sequence` e áudio por cena;
+- `voice/synthesize.py` faz **uma chamada ao Gemini TTS por cena**
+  (`gemini-3.8-flash-tts`, voz `Sulafat`, estilo em `STYLE`; troque com
+  `ZELADOR_TTS_VOICE`, `ZELADOR_TTS_STYLE` ou `ZELADOR_TTS_MODEL`). O texto
+  enviado é o original da cena com o dicionário curto
+  `script/pronuncia-gemini.json` (o `pronuncia.json` é do Kokoro e só vale para
+  a bateria de vozes). O cache usa sha256(modelo + voz + estilo + texto).
+  Os tempos de frase vêm de timestamps de palavra do faster-whisper: cada frase
+  recebe um bloco contíguo de palavras, proporcional ao número de palavras do
+  roteiro, então as legendas não se sobrepõem. `out/timing.json` tem, por cena,
+  áudio + padding (0,5 s + 0,5 s) e, por frase, início/fim.
+  Se existir `voice/recorded/cena-NN.wav`, ele vence o TTS.
+- `music/generate.py` gera a trilha BASE: Ré maior, leve (pad, piano elétrico em
+  arpejo, baixo e bateria suave), determinística (seed 20261210, 92 BPM), duck fixo de 17 dB pelo timing. Ele **não lê WAVs de voz**.
+  `music/mix.py` aplica o nível relativo à voz na mixagem (17 dB RMS abaixo da
+  voz nos trechos de fala); é essa mixagem que o vídeo usa. O check mede 15–20 dB.
+- `music/expected.json` é versionado e assinado por `npm run music:bless` com
+  seed, SHA-256 do `timing.json` e md5 da trilha base. `npm run music` nunca
+  reescreve esse arquivo; o item 8 gera duas vezes em pasta temporária, compara
+  com o expected e manda rodar `music:bless` se o timing mudou.
+- `src/video/Tutorial.tsx` monta as 8 cenas com `Sequence` (os arquivos
+  `Scene*.tsx` mantêm os nomes do roteiro antigo; o mapa está em `SCENES`) e áudio por cena;
   `src/video/timing.ts` lê `src/generated/timing.json`; `calculateMetadata` fixa
-  a duração total a partir do timing (7375 frames = 245,83 s).
+  a duração total a partir do timing (5333 frames = 177,8 s).
 - Legendas queimadas por padrão (prop `captions`, default `true`), com o texto
   original, 1–2 linhas e contraste AA. O `.srt` sai de `scripts/srt.mjs`.
 - Capítulos: `scripts/chapters.mjs` grava `out/chapters.txt`; o render injeta os
   capítulos no MP4 e o check confere um por cena.
-- `scripts/render.mjs` gera os 10 stills (`out/stills/cena-NN.png`), renderiza o
+- `scripts/render.mjs` gera um still por cena (`out/stills/cena-NN.png`), renderiza o
   vídeo com CRF 18, aplica `loudnorm` em duas passadas (`I=-16`, `TP=-2.0`) e
   copia o vídeo sem recodificar, com `+faststart`.
 - `scripts/check.mjs` verifica os 9 itens da rodada e imprime cada valor medido;
@@ -142,13 +156,13 @@ npm run check     # portão com os 9 itens medidos
   check exige ao menos uma âncora por cena dentro de ±0,3 s e 3 stills
   `out/stills/anchor-*.png`.
 - `src/theme/tokens.ts` reserva 150 px de zona segura para a legenda. Nas cenas
-  03 e 09 a janela ocupa a área acima dela com margem superior de 32 px.
+  com a janela, ela ocupa a área acima dela com margem superior de 32 px.
 - Consoles e cartões de navegador usam a barra `WindowsTitleBar` (título à
   esquerda, minimizar/maximizar/fechar à direita), sem as bolinhas do macOS.
 
 ## Regravar a voz
 
-1. Grave o áudio de uma cena inteira em `voice/recorded/cena-NN.wav` (NN = 01..10).
+1. Grave o áudio de uma cena inteira em `voice/recorded/cena-NN.wav` (NN = 01..08).
    Qualquer formato que o `ffmpeg` leia serve (WAV, AIFF, MP3, M4A); o script
    converte para 24 kHz mono PCM16.
 2. Rode `npm run voice`. A gravação vence o TTS daquela cena.
@@ -161,8 +175,9 @@ npm run check     # portão com os 9 itens medidos
 
 ## Licenças e trade-offs
 
-- **Kokoro-82M**: Apache-2.0 (modelo e vozes `pf_dora`/`pm_alex`/`pm_santa`);
-  fonte: card `hexgrad/Kokoro-82M`.
+- **Gemini 3.8 Flash TTS** (Google): serviço pago por uso; o texto do roteiro
+  é enviado à API do Google. Áudio gerado com a chave do autor.
+- **Kokoro-82M** (só na bateria de vozes): Apache-2.0; card `hexgrad/Kokoro-82M`.
 - **Inter**: SIL Open Font License 1.1, via `@fontsource/inter`; os `.woff2`
   ficam empacotados no bundle.
 - **Música**: gerada por código em `music/generate.py` (seed 20261210), sem
