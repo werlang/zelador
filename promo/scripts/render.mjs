@@ -21,6 +21,7 @@ mkdirSync(path.join(root, 'out', 'stills'), {recursive: true});
 
 execFileSync(process.execPath, ['scripts/srt.mjs'], {cwd: root, stdio: 'inherit'});
 execFileSync(process.execPath, ['scripts/chapters.mjs'], {cwd: root, stdio: 'inherit'});
+execFileSync(process.execPath, ['scripts/anchors.mjs'], {cwd: root, stdio: 'inherit'});
 
 console.log('Renderizando 10 stills de cena ...');
 for (const scene of timing.scenes) {
@@ -35,6 +36,19 @@ for (const scene of timing.scenes) {
   console.log(`  cena ${scene.number}: still no frame ${frame}`);
 }
 
+const anchors = JSON.parse(readFileSync(path.join(root, 'out', 'anchors.json'), 'utf8')).anchors;
+for (const element of ['scroll-prova', 'timeline-copy', 'editor']) {
+  const anchor = anchors.find((item) => item.element === element);
+  if (!anchor) throw new Error(`âncora de still ausente: ${element}`);
+  // 0,4 s depois da âncora: a transição e a legenda já estabilizaram.
+  const frame = Math.floor((anchor.start + 0.4) * timing.fps);
+  const output = path.join(root, 'out', 'stills', `anchor-${element}.png`);
+  if (!skipRender) {
+    execFileSync(remotion, ['still', 'Tutorial', output, `--frame=${frame}`, '--log=error'], {cwd: root, stdio: 'inherit'});
+    console.log(`  âncora ${element}: still no frame ${frame}`);
+  }
+}
+
 if (skipRender) {
   if (!existsSync(raw)) throw new Error('--skip-render pedido, mas out/render-raw.mp4 não existe.');
   console.log('Pulando stills/render; reutilizando out/render-raw.mp4.');
@@ -42,7 +56,7 @@ if (skipRender) {
   console.log('Renderizando vídeo base (Remotion) ...');
   execFileSync(
     remotion,
-    ['render', 'Tutorial', raw, '--codec=h264', '--audio-codec=aac', '--concurrency=4', '--log=info'],
+    ['render', 'Tutorial', raw, '--codec=h264', '--audio-codec=aac', '--crf=18', '--concurrency=4', '--log=info'],
     {cwd: root, stdio: 'inherit'},
   );
 }
@@ -56,7 +70,7 @@ const measure = spawnSync(
     '-i',
     raw,
     '-af',
-    'loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json',
+    'loudnorm=I=-16:TP=-2.0:LRA=11:print_format=json',
     '-f',
     'null',
     '-',
@@ -98,7 +112,7 @@ execFileSync(
     '-ar',
     '48000',
     '-af',
-    `loudnorm=I=-16:TP=-1.5:LRA=11:measured_I=${loudness.input_i}:measured_TP=${loudness.input_tp}:measured_LRA=${loudness.input_lra}:measured_thresh=${loudness.input_thresh}:offset=${loudness.target_offset}:linear=true`,
+    `loudnorm=I=-16:TP=-2.0:LRA=11:measured_I=${loudness.input_i}:measured_TP=${loudness.input_tp}:measured_LRA=${loudness.input_lra}:measured_thresh=${loudness.input_thresh}:offset=${loudness.target_offset}:linear=true`,
     '-movflags',
     '+faststart',
     final,
