@@ -40,7 +40,7 @@ export const typography = {
   field: 13,
   button: 13,
   status: 12,
-  statusHint: 10,
+  statusHint: 9.5,
 } as const;
 
 export const weights = {
@@ -68,4 +68,5 @@ export const space = {
 
 export const shadow = {
   window: '0 26px 90px rgba(19, 59, 49, 0.28)',
+  panel: '0 14px 44px rgba(19, 59, 49, 0.12)',
 } as const;

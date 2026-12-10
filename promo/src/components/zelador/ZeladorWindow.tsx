@@ -1,4 +1,5 @@
 import type React from 'react';
+import {Img, staticFile} from 'remotion';
 import {colors, radii, space, typography, weights} from '../../theme/tokens';
 import {DependentCard, DetailRow, FieldDetail, SettingCard} from './cards';
 import {
@@ -20,9 +21,12 @@ export type ZeladorWindowProps = {
   banner?: ZeladorBanner | null;
   highlight?: ZeladorCardId | null;
   projectPath?: string;
+  version?: string;
   impactSummary?: string;
   impactLead?: string;
   saveStatus?: string;
+  impactCount?: number;
+  commandHint?: string;
 };
 
 const ModeCard: React.FC<{
@@ -98,7 +102,12 @@ const Banner: React.FC<{banner: ZeladorBanner}> = ({banner}) => {
   );
 };
 
-const ImpactCard: React.FC<{summary: string; lead: string; saveStatus: string}> = ({summary, lead, saveStatus}) => (
+const ImpactCard: React.FC<{summary: string; lead: string; saveStatus: string; count: number}> = ({
+  summary,
+  lead,
+  saveStatus,
+  count,
+}) => (
   <div
     style={{
       marginTop: 12,
@@ -120,18 +129,89 @@ const ImpactCard: React.FC<{summary: string; lead: string; saveStatus: string}> 
       </div>
     ) : null}
     <div style={{marginTop: 4}}>
-      <LinkButton>Ver todos os efeitos</LinkButton>
+      <LinkButton>Ver todos os efeitos{count > 0 ? ` (${count})` : ''}</LinkButton>
     </div>
   </div>
 );
 
-const Header: React.FC<{projectPath: string}> = ({projectPath}) => (
+const WindowControl: React.FC<{kind: 'minimize' | 'maximize' | 'close'}> = ({kind}) => (
+  <div
+    style={{
+      width: 46,
+      height: 32,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexShrink: 0,
+    }}
+  >
+    {kind === 'minimize' ? <div style={{width: 10, height: 1, background: colors.onPineMuted}} /> : null}
+    {kind === 'maximize' ? (
+      <div style={{width: 9, height: 9, border: `1px solid ${colors.onPineMuted}`}} />
+    ) : null}
+    {kind === 'close' ? (
+      <div style={{position: 'relative', width: 10, height: 10}}>
+        <div
+          style={{
+            position: 'absolute',
+            top: 4.5,
+            left: -1,
+            width: 12,
+            height: 1,
+            background: colors.onPineMuted,
+            rotate: '45deg',
+          }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            top: 4.5,
+            left: -1,
+            width: 12,
+            height: 1,
+            background: colors.onPineMuted,
+            rotate: '-45deg',
+          }}
+        />
+      </div>
+    ) : null}
+  </div>
+);
+
+// A barra de título do Windows mostra o ícone da janela (native/SessionApp.ps1:877-880),
+// o título da janela (native/App.xaml:4) e os controles padrão; sem marca da Microsoft.
+const TitleBar: React.FC = () => (
+  <div
+    style={{
+      height: 32,
+      background: colors.pine,
+      borderBottom: `1px solid ${colors.pineSoft}`,
+      display: 'flex',
+      alignItems: 'center',
+      paddingLeft: 12,
+      gap: 8,
+      boxSizing: 'border-box',
+      flexShrink: 0,
+    }}
+  >
+    <Img src={staticFile('zelador.png')} style={{width: 16, height: 16}} />
+    <div style={{fontSize: 12, color: colors.onPine, lineHeight: 1}}>Zelador</div>
+    <div style={{marginLeft: 'auto', display: 'flex', height: '100%'}}>
+      <WindowControl kind="minimize" />
+      <WindowControl kind="maximize" />
+      <WindowControl kind="close" />
+    </div>
+  </div>
+);
+
+const Header: React.FC<{projectPath: string; version: string}> = ({projectPath, version}) => (
   <div
     style={{
       background: colors.pine,
       borderBottom: `3px solid ${colors.green}`,
       padding: '13px 22px 11px',
       boxSizing: 'border-box',
+      flexShrink: 0,
     }}
   >
     <div style={{display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16}}>
@@ -140,11 +220,16 @@ const Header: React.FC<{projectPath: string}> = ({projectPath}) => (
           <div style={{fontSize: typography.headerTitle, fontWeight: weights.semiBold, color: colors.onPine, lineHeight: 1.1}}>
             Zelador
           </div>
+          {/* VersionText: native/SessionApp.ps1:879, valor de config/settings.example.json:2 */}
+          <div style={{fontSize: 11, color: colors.onPineMuted, marginLeft: 8, marginBottom: 4, lineHeight: 1}}>
+            {version}
+          </div>
         </div>
         <div style={{fontSize: typography.headerSubtitle, color: colors.onPineMuted, marginTop: 2, lineHeight: 1.25}}>
           Preparação e encerramento de sessões de prova
         </div>
       </div>
+      {/* ProjectPathText = AppRoot: native/SessionApp.ps1:336 */}
       <div
         style={{
           fontSize: 10,
@@ -162,7 +247,7 @@ const Header: React.FC<{projectPath: string}> = ({projectPath}) => (
   </div>
 );
 
-const Footer: React.FC<{mode: ZeladorMode}> = ({mode}) => (
+const Footer: React.FC<{mode: ZeladorMode; commandHint: string}> = ({mode, commandHint}) => (
   <div
     style={{
       background: colors.pine,
@@ -172,14 +257,16 @@ const Footer: React.FC<{mode: ZeladorMode}> = ({mode}) => (
       justifyContent: 'space-between',
       gap: 14,
       boxSizing: 'border-box',
+      flexShrink: 0,
     }}
   >
     <div style={{minWidth: 0}}>
       <div style={{fontSize: typography.status, fontWeight: weights.semiBold, color: colors.onPine, lineHeight: 1.25}}>
         Pronto para começar.
       </div>
-      <div style={{fontSize: typography.statusHint, color: colors.onPineMuted, marginTop: 1, lineHeight: 1.25}}>
-        Console separado; código observado.
+      {/* CommandHint: native/SessionApp.ps1:264 */}
+      <div style={{fontSize: typography.statusHint, color: colors.onPineMuted, marginTop: 1, lineHeight: 1.25, whiteSpace: 'normal'}}>
+        {commandHint}
       </div>
     </div>
     <div style={{flexShrink: 0}}>
@@ -195,10 +282,18 @@ export const ZeladorWindow: React.FC<ZeladorWindowProps> = ({
   scroll = 0,
   banner = null,
   highlight = null,
-  projectPath = '',
-  impactSummary = '',
-  impactLead = '',
-  saveStatus = '',
+  projectPath = 'E:\\Zelador',
+  version = 'v0.3.3',
+  // SessionApp.ps1:242 para os defaults (cleanup + copyProject).
+  impactSummary = 'A preparação inclui limpeza e cópia para a pasta do aluno.',
+  // SessionApp.ps1:215 + SessionApp.Core.ps1:490 para os defaults, workFolder C:\wamp64\www.
+  impactLead = 'A limpeza apaga SOMENTE as pastas listadas em cleanup-folders.txt (incluindo WAMP, pastas públicas e perfil do usuário, se estiverem no arquivo), remove os bancos dos projetos em C:\\wamp64\\www e esvazia a lixeira.',
+  // SessionApp.ps1:353.
+  saveStatus = 'Configuração carregada',
+  // Get-SessionImpact para os defaults de setup: 11 itens (SessionApp.Core.ps1:476-535).
+  impactCount = 11,
+  // SessionApp.ps1:264.
+  commandHint = 'A execução abre um console separado e informa apenas o código de saída observado.',
 }) => {
   const s: ZeladorSwitches = {...DEFAULT_SWITCHES, ...switches};
   const f: ZeladorFields = {...DEFAULT_FIELDS, ...fields};
@@ -211,7 +306,7 @@ export const ZeladorWindow: React.FC<ZeladorWindowProps> = ({
     <div
       style={{
         width: 920,
-        height: 680,
+        height: 712,
         background: colors.putty,
         display: 'flex',
         flexDirection: 'column',
@@ -223,7 +318,8 @@ export const ZeladorWindow: React.FC<ZeladorWindowProps> = ({
         boxSizing: 'border-box',
       }}
     >
-      <Header projectPath={projectPath} />
+      <TitleBar />
+      <Header projectPath={projectPath} version={version} />
 
       <div style={{flex: 1, position: 'relative', overflow: 'hidden'}}>
         <div style={{padding: '14px 34px 22px 22px', transform: `translateY(${-scroll}px)`}}>
@@ -238,7 +334,7 @@ export const ZeladorWindow: React.FC<ZeladorWindowProps> = ({
 
           {banner ? <Banner banner={banner} /> : null}
 
-          <ImpactCard summary={impactSummary} lead={impactLead} saveStatus={saveStatus} />
+          <ImpactCard summary={impactSummary} lead={impactLead} saveStatus={saveStatus} count={impactCount} />
 
           <div style={{marginTop: 15}}>
             <div style={{fontSize: typography.sectionTitle, fontWeight: weights.semiBold, lineHeight: 1.2}}>
@@ -417,7 +513,7 @@ export const ZeladorWindow: React.FC<ZeladorWindowProps> = ({
         <Scrollbar scroll={scroll} />
       </div>
 
-      <Footer mode={mode} />
+      <Footer mode={mode} commandHint={commandHint} />
     </div>
   );
 };

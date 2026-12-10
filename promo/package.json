@@ -7,13 +7,15 @@
     "typecheck": "tsc --noEmit",
     "studio": "remotion studio",
     "still:window": "remotion still WindowStill out/stills/window.png",
-    "voice": "node scripts/not-implemented.mjs voice",
-    "music": "node scripts/not-implemented.mjs music",
-    "render": "node scripts/not-implemented.mjs render",
-    "check": "node scripts/not-implemented.mjs check"
+    "voice": "node scripts/voice.mjs",
+    "music": "node scripts/music.mjs",
+    "render": "node scripts/render.mjs",
+    "check": "node scripts/check.mjs"
   },
   "dependencies": {
     "@fontsource/inter": "5.3.1",
+    "@remotion/captions": "4.0.549",
+    "@remotion/media": "4.0.549",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "remotion": "4.0.549"
