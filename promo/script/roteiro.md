@@ -4,7 +4,7 @@ Vídeo tutorial em pt-BR para professores de laboratório.
 Duração alvo: 2:30–4:30. Toda afirmação factual cita `arquivo:linha` do repositório.
 Os textos de interface aparecem literais, como em `native/App.xaml`.
 O texto falado de cada cena é extraído por `node script/falado.mjs`; as citações não são faladas.
-Contagem falada: **616 palavras** (soma das 10 cenas, texto sem citações, medida por `node script/falado.mjs`).
+Contagem falada: **636 palavras** (soma das 10 cenas, texto sem citações, medida por `node script/falado.mjs`).
 
 ## Cena 01 — O problema que o Zelador resolve
 
@@ -60,12 +60,13 @@ Contagem falada: **616 palavras** (soma das 10 cenas, texto sem citações, medi
 > Confira as opções e clique em Preparar sessão. (native/App.xaml:645) (README.md:64)
 > Revise o resumo e confirme. (README.md:65)
 > Primeiro limpa o computador: apaga as pastas do cleanup-folders.txt e esvazia a lixeira. (bin/setup_session.bat:43) (README.md:15)
+> Nessa etapa ele também sincroniza as extensões do VS Code e apaga os bancos dos projetos da pasta de trabalho. (bin/cleanup_wamp.bat:71-73) (bin/cleanup_wamp.bat:25-28)
 > Depois inicia o WAMP e espera o MySQL responder. (bin/setup_session.bat:80) (bin/start_wamp.bat:56)
 > Em seguida remove metadados do macOS, importa o .sql e copia a prova para a pasta de trabalho. (bin/setup_session.bat:176-221)
 > Então liga o monitor e, se o corte estiver ligado, aplica a whitelist antes do VS Code. (bin/setup_session.bat:238) (bin/setup_session.bat:287-310) (bin/setup_session.bat:323)
 > No fim, o terminal fecha sozinho e o VS Code abre na pasta da prova. (README.md:66)
 
-**Visual:** botão "Preparar sessão" (`native/App.xaml:645`); janela de confirmação; console com as etapas 1/4 a 4/4; VS Code abrindo na pasta copiada.
+**Visual:** botão "Preparar sessão" (`native/App.xaml:645`); janela de confirmação; console com as etapas 1/4 a 4/4, incluindo `[1/4] Running cleanup...` (`bin/setup_session.bat:43`), `[1/4] Dropping databases of projects in ...` (`bin/cleanup_wamp.bat:28`) e `[3/4] Syncing VS Code extensions...` (`bin/cleanup_wamp.bat:73`); VS Code abrindo na pasta copiada.
 
 ## Cena 06 — Durante a prova
 
@@ -76,7 +77,7 @@ Contagem falada: **616 palavras** (soma das 10 cenas, texto sem citações, medi
 > O corte de internet vale para o usuário do Windows logado e para programas que obedecem ao proxy e às políticas do Chrome e do Edge. (README.md:21) (native/App.xaml:439)
 > Ele não bloqueia Firefox com proxy próprio, sockets diretos, outros perfis nem o celular; para isso, o isolamento precisa ser na rede. (README.md:103) (README.md:117)
 
-**Visual:** ícone do monitor na bandeja; trecho de um `.jsonl` com eventos; tela do navegador mostrando WAMP local acessível e um site externo bloqueado; selo de "limite honesto".
+**Visual:** console real com `[4/4] Starting monitor and VS Code...` (`bin/setup_session.bat:238`) e, abaixo, três linhas de `.jsonl` com os eventos `session_start`, `watched_process_discovered` e `device_connected` (`bin/MONITOR.md:47`). O monitor roda oculto, sem ícone na bandeja (`bin/MONITOR.md:11`). Ao lado, um cartão neutro **"Bloqueado pela política"** no lugar da página externa, pela política `URLBlocklist` do Chrome/Edge, sem logotipo de terceiros (`bin/InternetWhitelist.ps1:39-44`). Selo de "limite honesto".
 
 ## Cena 07 — Encerrar sessão
 
@@ -90,7 +91,7 @@ Contagem falada: **616 palavras** (soma das 10 cenas, texto sem citações, medi
 > O relatório do monitor vai junto. (README.md:79)
 > Por fim, encerra o monitor e limpa o computador para a próxima turma. (bin/finish_session.bat:173-229)
 
-**Visual:** modo "Encerrar sessão"; barra de cópia; pasta `resultados/prova-php-01/` no pendrive; pasta numerada `prova-php-012` quando já existe; limpeza final.
+**Visual:** modo "Encerrar sessão"; console **sem barra de progresso**, porque o robocopy roda com `/NP` (`bin/finish_session.bat:165`). Mostrar as linhas reais `WARNING: "..." already exists. Copying to a numbered folder instead of merging.`, `Using numbered destination: "..."`, `Copying "..." to "..."`, `Copy completed.` e `Session finished.` (`bin/finish_session.bat:149-233`). A pasta numerada aparece como `prova-php-012` — nome + número (`bin/finish_session.bat:152-155`), sem barra.
 
 ## Cena 08 — Primeiro uso do WAMP
 
@@ -110,7 +111,7 @@ Contagem falada: **616 palavras** (soma das 10 cenas, texto sem citações, medi
 > Se o settings.json estiver inválido, o Zelador mostra settings.json inválido e não sobrescreve o arquivo. (native/SessionApp.ps1:342)
 > Corrija o arquivo fora do aplicativo e clique em Recarregar. (native/App.xaml:346) (native/SessionApp.ps1:676)
 
-**Visual:** aviso vermelho na janela; botões "Tentar salvar" e "Recarregar" (`native/App.xaml:345-346`); editor abrindo o `config/settings.json` com uma vírgula sobrando.
+**Visual:** banner vermelho com o título literal `settings.json inválido` e o texto "O arquivo não será sobrescrito. Corrija-o e recarregue." (`native/SessionApp.ps1:342`); ao lado, **só** o botão `Recarregar` — `Tentar salvar` fica oculto (`native/SessionApp.ps1:67-79`, chamada `Set-Banner ... $false $true`). Editor abrindo o `config/settings.json` com uma vírgula sobrando.
 
 ## Cena 10 — Ejetar e fechar
 
