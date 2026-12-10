@@ -97,7 +97,12 @@ npm run still:window           # gera out/stills/window.png
 `calculateMetadata` que lê o timing da narração. As seções acima descrevem o
 projeto Remotion da rodada 2; a rodada 3 adiciona voz, música, cenas e render.
 
-## Voz, música, cenas e render (rodada 3)
+## Voz, música, cenas e render (rodadas 3 e 4)
+
+Pré-requisitos: Node.js (npm), Python 3.11 em `/opt/homebrew/bin/python3.11`
+ou `python3.11`, e `ffmpeg` no `PATH`. O pipeline foi executado no macOS arm64.
+O primeiro `npm run voice` baixa o Kokoro; o primeiro render baixa o browser do
+Remotion. Depois disso, voz, música e transcrição rodam locais.
 
 ```bash
 cd promo
@@ -106,7 +111,7 @@ npm run typecheck
 npm run voice     # cria .venv/baixa modelos, sintetiza cena-NN.wav e timing.json
 npm run music     # gera public/music/zelador-music.wav com duck
 npm run render    # stills, MP4 Remotion, loudnorm 2 passadas, capítulos
-npm run check     # portão com os 8 itens medidos
+npm run check     # portão com os 9 itens medidos
 ```
 
 - `voice/synthesize.py` sintetiza **frase a frase** com Kokoro `pf_dora`, a
@@ -118,6 +123,8 @@ npm run check     # portão com os 8 itens medidos
 - `music/generate.py` gera pad + lo-fi determinístico (seed 20261210, 76 BPM),
   com fade e duck calculado pelo timing. A meta é 17 dB RMS abaixo da voz nos
   trechos de fala; o check mede 15–20 dB com as trilhas separadas.
+  `music/expected.json` registra a seed, o SHA-256 do `timing.json` e o md5
+  esperado; duas gerações com o mesmo timing precisam bater com esse md5.
 - `src/video/Tutorial.tsx` monta as 10 cenas com `Sequence` e áudio por cena;
   `src/video/timing.ts` lê `src/generated/timing.json`; `calculateMetadata` fixa
   a duração total a partir do timing (7375 frames = 245,83 s).
@@ -126,10 +133,50 @@ npm run check     # portão com os 8 itens medidos
 - Capítulos: `scripts/chapters.mjs` grava `out/chapters.txt`; o render injeta os
   capítulos no MP4 e o check confere um por cena.
 - `scripts/render.mjs` gera os 10 stills (`out/stills/cena-NN.png`), renderiza o
-  vídeo, aplica `loudnorm` em duas passadas (`I=-16`, `TP=-1.5`) e copia o vídeo
-  sem recodificar, com `+faststart`.
-- `scripts/check.mjs` verifica os 8 itens da rodada e imprime cada valor medido;
+  vídeo com CRF 18, aplica `loudnorm` em duas passadas (`I=-16`, `TP=-2.0`) e
+  copia o vídeo sem recodificar, com `+faststart`.
+- `scripts/check.mjs` verifica os 9 itens da rodada e imprime cada valor medido;
   `scripts/check_audio.py` mede WER do áudio do MP4 e a diferença voz−música.
+- `src/video/anchors.json` liga cada frase a um elemento visual. `scripts/anchors.mjs`
+  resolve os tempos no `timing.json` e grava `out/anchors.json`; o item 9 do
+  check exige ao menos uma âncora por cena dentro de ±0,3 s e 3 stills
+  `out/stills/anchor-*.png`.
+- `src/theme/tokens.ts` reserva 150 px de zona segura para a legenda. Nas cenas
+  03 e 09 a janela ocupa a área acima dela com margem superior de 32 px.
+- Consoles e cartões de navegador usam a barra `WindowsTitleBar` (título à
+  esquerda, minimizar/maximizar/fechar à direita), sem as bolinhas do macOS.
+
+## Regravar a voz
+
+1. Grave o áudio de uma cena inteira em `voice/recorded/cena-NN.wav` (NN = 01..10).
+   Qualquer formato que o `ffmpeg` leia serve (WAV, AIFF, MP3, M4A); o script
+   converte para 24 kHz mono PCM16.
+2. Rode `npm run voice`. A gravação vence o TTS daquela cena.
+3. A legenda continua sendo o **texto original** do roteiro. Os tempos das
+   frases vêm dos timestamps de palavra do faster-whisper; se a transcrição não
+   produzir palavras, o script distribui as frases proporcionalmente ao número
+   de caracteres. Revise `out/timing.json` e o `.srt` depois de trocar a voz.
+4. Rode `npm run music && npm run render && npm run check` para atualizar
+   duck, vídeo, capítulos e o portão.
+
+## Licenças e trade-offs
+
+- **Kokoro-82M**: Apache-2.0 (modelo e vozes `pf_dora`/`pm_alex`/`pm_santa`);
+  fonte: card `hexgrad/Kokoro-82M`.
+- **Inter**: SIL Open Font License 1.1, via `@fontsource/inter`; os `.woff2`
+  ficam empacotados no bundle.
+- **Música**: gerada por código em `music/generate.py` (seed 20261210), sem
+  samples ou faixas externas.
+- **Remotion**: gratuito para pessoas físicas e empresas de até 3 pessoas, com
+  uso comercial ilimitado. Acima disso, é necessária licença de empresa:
+  Automators a US$ 0,01 por render (US$ 10 por 1.000, mínimo de US$ 100/mês) ou
+  Creators a US$ 25/mês por assento; Enterprise a partir de US$ 500/mês.
+  Fontes: <https://www.remotion.dev/docs/license/pricing.md> e
+  <https://www.remotion.dev/docs/license.md>.
+- **Node só em `promo/`**: o produto continua sendo PowerShell/batch sem Node.
+  `promo/` é ferramenta de marketing, não entra no `RUNTIME_FILES` nem no `.zip`
+  do pendrive. O custo é manter um segundo ecossistema (npm/Remotion/Python)
+  separado do runtime Windows.
 
 Saída final: `out/zelador-como-usar.mp4`, `out/zelador-como-usar.srt`,
 `out/stills/cena-01..10.png` e `out/timing.json`.

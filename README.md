@@ -108,6 +108,8 @@ Dentro do próprio Zelador existem botões que abrem cada arquivo no Bloco de No
 
 Quando o computador estiver com acesso à internet (por exemplo, no seu computador antes de ir para o laboratório), o Zelador verifica automaticamente se existe uma versão nova no GitHub e exibe um botão discreto no canto superior direito para baixar e atualizar direto no pendrive, preservando suas configurações.
 
+O vídeo tutorial fica em `promo/`, é gerado com Remotion e não faz parte do pacote do pendrive.
+
 ---
 
 ## Avisos importantes

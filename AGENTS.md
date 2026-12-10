@@ -46,6 +46,7 @@ tests/
   Monitor.Tests.ps1              # Unit tests for bin/Monitor.ps1
 docs/
   preview.png                    # UI preview embedded in README.md
+promo/                           # Marketing video (Remotion/Node); not runtime, not in RUNTIME_FILES
 ```
 
 ## Architecture & Key Invariants
