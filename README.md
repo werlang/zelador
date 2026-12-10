@@ -4,6 +4,10 @@
 
 O **Zelador** é um aplicativo portátil para Windows feito para professores que aplicam provas práticas em laboratórios de informática. Ele tem uma interface visual com interruptores simples onde você liga apenas o que faz sentido para a sua disciplina: um professor de Lógica de Programação pode desativar o WAMP e o banco de dados, enquanto um professor de Desenvolvimento Web pode deixar tudo ligado para subir o ambiente completo automaticamente.
 
+[![Assista: Como usar o Zelador (vídeo de 3 minutos)](docs/video-thumbnail.jpg)](https://youtu.be/q0OF56FLMh8)
+
+▶️ **[Assista ao tutorial em vídeo (3 min)](https://youtu.be/q0OF56FLMh8)**: monte o pendrive, escolha as opções, prepare e encerre a sessão.
+
 ![Interface do Zelador](docs/preview.png)
 
 ---
