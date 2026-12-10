@@ -1,6 +1,7 @@
-# Vídeo "Como usar o Zelador" — artefatos do roteiro e da voz
+# Vídeo "Como usar o Zelador" — roteiro, voz e Remotion
 
 Rodada 1: roteiro citado, dicionário de pronúncia e bateria de vozes TTS locais.
+Rodada 2: correções de visual, projeto Remotion e recriação da janela do Zelador.
 Nada aqui é gerado por IA na nuvem: TTS e transcrição rodam na máquina.
 
 ## Roteiro e texto falado
@@ -56,3 +57,40 @@ Modelos baixados (ficam fora do git):
 
 Nenhum texto é enviado a serviço de TTS ou transcrição na nuvem; só o download
 dos modelos usa a rede.
+
+## Vídeo Remotion
+
+Projeto em `promo/` com versões exatas no `package.json` e `package-lock.json`:
+Remotion 4.0.549, React 19.3.1, TypeScript 5.9.3. As skills oficiais do Remotion
+foram instaladas em `.agents/skills/` com:
+
+```bash
+cd promo
+npx skills add remotion-dev/skills --agent opencode --yes
+```
+
+O lock das skills fica em `skills-lock.json`. As regras lidas e seguidas foram
+`remotion-best-practices`, `remotion-markup`, `remotion-create`,
+`remotion-interactivity`, `remotion-studio`, `remotion-render` e
+`remotion-docs`.
+
+- `src/theme/tokens.ts` — paleta literal de `native/App.xaml:12-29`, raios,
+  espaçamentos e tamanhos de fonte. Nenhum `#` hexadecimal fora deste arquivo.
+- `src/fonts.ts` — Inter via `@fontsource/inter` 5.3.1, empacotada localmente
+  (SIL Open Font License 1.1). Substituta aberta do Segoe UI, que não pode ser
+  redistribuído.
+- `src/components/zelador/` — recriação da janela: cabeçalho, modos, impacto,
+  os quatro grupos, cartões, interruptores, campos, banner e rodapé.
+- `src/components/WindowStill.tsx` — still 1920×1080 com a janela centralizada.
+
+```bash
+cd promo
+npm ci
+npm run typecheck
+npm run studio                 # preview no Remotion Studio
+npm run still:window           # gera out/stills/window.png
+```
+
+`Tutorial` é a composição principal (1920×1080, 30 fps, 300 frames provisórios;
+a duração virá do áudio na rodada 3). `voice`, `music`, `render` e `check` são
+placeholders que saem com código ≠ 0 e a mensagem "não implementado — rodada 3".
