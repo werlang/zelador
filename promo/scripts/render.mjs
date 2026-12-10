@@ -17,13 +17,16 @@ if (!existsSync(path.join(root, 'public', 'music', 'zelador-music.wav'))) {
 }
 
 const timing = JSON.parse(readFileSync(timingPath, 'utf8'));
+
+console.log('Misturando voz + trilha (music/mix.py) ...');
+execFileSync(path.join(root, '.venv', 'bin', 'python'), ['music/mix.py'], {cwd: root, stdio: 'inherit'});
 mkdirSync(path.join(root, 'out', 'stills'), {recursive: true});
 
 execFileSync(process.execPath, ['scripts/srt.mjs'], {cwd: root, stdio: 'inherit'});
 execFileSync(process.execPath, ['scripts/chapters.mjs'], {cwd: root, stdio: 'inherit'});
 execFileSync(process.execPath, ['scripts/anchors.mjs'], {cwd: root, stdio: 'inherit'});
 
-console.log('Renderizando 10 stills de cena ...');
+console.log('Renderizando um still por cena ...');
 for (const scene of timing.scenes) {
   if (skipRender) break;
   const frame = Math.floor((scene.start + scene.duration / 2) * timing.fps);
@@ -37,7 +40,7 @@ for (const scene of timing.scenes) {
 }
 
 const anchors = JSON.parse(readFileSync(path.join(root, 'out', 'anchors.json'), 'utf8')).anchors;
-for (const element of ['scroll-prova', 'timeline-copy', 'editor']) {
+for (const element of ['insight-extensions', 'insight-monitor', 'timeline-copy']) {
   const anchor = anchors.find((item) => item.element === element);
   if (!anchor) throw new Error(`âncora de still ausente: ${element}`);
   // 0,4 s depois da âncora: a transição e a legenda já estabilizaram.

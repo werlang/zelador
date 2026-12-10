@@ -6,15 +6,20 @@ import {anchorTime} from '../video/anchors';
 import type {TimingScene} from '../video/timing';
 import {MONO, Panel, PendriveGraphic, SceneFrame} from './common';
 
+// Zelador numa pasta própria; a prova fica separada, na raiz do pendrive
+// (setup_session.bat:161-162 usa a letra da unidade + o nome da pasta).
 const TREE = [
   'E:\\',
-  '├── Zelador.exe',
-  '├── bin/',
-  '├── config/',
+  '├── Zelador/',
+  '│   ├── Zelador.exe',
+  '│   ├── bin/',
+  '│   └── config/',
   '└── prova-php-01/',
   '    ├── index.php',
   '    └── banco.sql',
 ];
+const EXE_LINE = 2;
+const PROVA_LINE = 5;
 
 export const Scene02: React.FC<{scene: TimingScene}> = ({scene}) => {
   const frame = useCurrentFrame();
@@ -99,20 +104,21 @@ export const Scene02: React.FC<{scene: TimingScene}> = ({scene}) => {
         }}
       />
 
-      <Panel style={{position: 'absolute', left: 1030, top: 250, width: 810, height: 470}}>
+      <Panel style={{position: 'absolute', left: 1030, top: 190, width: 810, height: 600}}>
         <div style={{fontSize: 24, fontWeight: weights.semiBold, color: colors.pine}}>Pendrive</div>
         <PendriveGraphic style={{marginTop: 20}} label="ZELADOR" />
         <div style={{marginTop: 32, fontFamily: MONO, fontSize: 22, lineHeight: 1.6, color: colors.ink}}>
           {TREE.map((line, index) => {
             const isBanco = index === TREE.length - 1 && frame >= bancoAt * fps;
-            const isExe = index === 1 && frame >= openAt * fps;
+            const isExe = index === EXE_LINE && frame >= openAt * fps;
+            const isProva = index === PROVA_LINE && frame >= (treeAt + 0.9) * fps && frame < bancoAt * fps;
             return (
               <div
                 key={line}
                 style={{
                   opacity: treeOpacity(index),
-                  color: isBanco || isExe ? colors.greenDark : line === 'E:\\' ? colors.pine : colors.ink,
-                  fontWeight: isBanco || isExe || line === 'E:\\' ? weights.bold : weights.regular,
+                  color: isBanco || isExe || isProva ? colors.greenDark : line === 'E:\\' ? colors.pine : colors.ink,
+                  fontWeight: isBanco || isExe || isProva || line === 'E:\\' ? weights.bold : weights.regular,
                   whiteSpace: 'pre',
                 }}
               >

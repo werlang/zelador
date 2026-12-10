@@ -8,10 +8,10 @@ import {ConsolePanel, MONO, Panel, SceneFrame, Timeline} from './common';
 export const Scene07: React.FC<{scene: TimingScene}> = ({scene}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const whitelistAt = anchorTime(7, 'timeline-whitelist');
-  const copyAt = anchorTime(7, 'timeline-copy');
-  const monitorAt = anchorTime(7, 'timeline-monitor');
-  const cleanupAt = anchorTime(7, 'timeline-cleanup');
+  const whitelistAt = anchorTime(6, 'timeline-whitelist');
+  const copyAt = anchorTime(6, 'timeline-copy');
+  const monitorAt = anchorTime(6, 'timeline-monitor');
+  const cleanupAt = anchorTime(6, 'timeline-cleanup');
   const folderOpacity = interpolate(frame, [(copyAt - 0.4) * fps, copyAt * fps], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',

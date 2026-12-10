@@ -1,125 +1,98 @@
 # Roteiro — Como usar o Zelador
 
 Vídeo tutorial em pt-BR para professores de laboratório.
-Duração alvo: 2:30–4:30. Toda afirmação factual cita `arquivo:linha` do repositório.
-Os textos de interface aparecem literais, como em `native/App.xaml`.
+Duração alvo: 2:00–3:00. Toda afirmação factual cita `arquivo:linha` do repositório.
+A narração explica **para que serve** cada recurso; o texto que a interface já mostra não é lido em voz alta.
 O texto falado de cada cena é extraído por `node script/falado.mjs`; as citações não são faladas.
-Contagem falada: **636 palavras** (soma das 10 cenas, texto sem citações, medida por `node script/falado.mjs`).
 
-## Cena 01 — O problema que o Zelador resolve
-
-**Narração:**
-
-> Professor, preparar o laboratório toma tempo: limpar a máquina, copiar a prova, subir o WAMP, ajustar o VS Code e recolher tudo no fim. (README.md:15-22)
-> O Zelador é um aplicativo portátil para Windows, feito para professores. (README.md:5)
-> Ele roda direto do pendrive, sem instalar nada. (README.md:118)
-
-**Visual:** abertura com o nome Zelador e a prévia da janela (`docs/preview.png`); depois um pendrive conectado a um PC de laboratório.
-
-## Cena 02 — Baixar, extrair e abrir
+## Cena 01 — Por que o Zelador
 
 **Narração:**
 
-> Baixe o release .zip na página de Releases do GitHub e extraia no pendrive. (README.md:30-31)
-> Coloque a pasta da prova na raiz do pendrive. (README.md:32)
-> Se a prova usar banco, deixe também o .sql dentro dessa pasta. (README.md:52)
-> Dê um duplo clique em Zelador.exe. (README.md:63)
-> A janela tem dois modos: Preparar sessão, para limpar, copiar e abrir; e Encerrar sessão, para salvar e limpar. (native/App.xaml:322-329)
+> Preparar o laboratório para uma prova é sempre igual: limpar as máquinas, copiar a prova, subir o banco e, no fim, recolher tudo. (README.md:15-22)
+> O Zelador faz esse trabalho em poucos cliques. (README.md:3)
+> E roda direto do pendrive, sem instalar nada. (README.md:120)
 
-**Visual:** página de Releases com o arquivo `Zelador-vX.Y.Z.zip`; animação de extração; árvore do pendrive com `Zelador.exe`, `bin/`, `config/` e a pasta da prova; duplo clique no executável; destaque nos cartões "Preparar sessão" e "Encerrar sessão" (`native/App.xaml:320-331`).
+**Visual:** abertura com o nome Zelador; a janela do aplicativo; um pendrive.
 
-## Cena 03 — A tela de configuração
+## Cena 02 — Monte o pendrive
 
 **Narração:**
 
-> São quatro grupos. (native/App.xaml:385) (native/App.xaml:481) (native/App.xaml:557) (native/App.xaml:604)
-> Em MÁQUINA E LIMPEZA, limpeza e ambiente: Limpar o computador, Sincronizar extensões do VS Code, Cortar internet (whitelist), Iniciar o WAMP e a Pasta de trabalho do aluno. (native/App.xaml:385-472)
-> Em PROVA, arquivos e banco: Pasta de origem da prova, Remover metadados do macOS, Importar o banco da prova, Copiar a prova para a pasta do aluno e Abrir o projeto no VS Code. (native/App.xaml:481-555)
-> Em MONITORAMENTO, registro: Monitorar processos, Encerrar processos monitorados durante a sessão e Registrar dispositivos externos. (native/App.xaml:557-602)
-> Em ENCERRAMENTO, coleta: Copiar o projeto de volta e Pasta de resultados. (native/App.xaml:604-630)
-> Tudo é salvo automaticamente. (README.md:34)
+> Baixe o Zelador na página de Releases do GitHub e extraia numa pasta do pendrive. (README.md:30-31)
+> A pasta da prova fica separada, na raiz do pendrive. (README.md:32) (bin/setup_session.bat:161-162)
+> Se a prova usa banco de dados, deixe o arquivo .sql dentro dela. (README.md:50-52)
+> Pronto: agora é só abrir o Zelador.exe. (README.md:33)
 
-**Visual:** rolagem lenta pela tela de configuração, destacando cada grupo e os interruptores; cartão "Impacto desta sessão" no topo (`native/App.xaml:351-379`).
+**Visual:** página de Releases com `Zelador-v0.3.3.zip`; árvore do pendrive com a pasta `Zelador\` (que contém `Zelador.exe`, `bin\` e `config\`) e, ao lado dela na raiz, `prova-php-01\` com `index.php` e `banco.sql`.
 
-## Cena 04 — As listas de configuração
+## Cena 03 — Ligue só o que a prova precisa
 
 **Narração:**
 
-> Quatro arquivos de texto ajustam o comportamento. (README.md:100-103)
-> O cleanup-folders.txt lista as pastas que a limpeza pode apagar; fora da lista, nada é tocado. (README.md:101) (config/cleanup-folders.txt:3)
-> O extensions.txt lista as extensões permitidas no VS Code: o que está fora é removido, o que falta é instalado. (README.md:100) (config/extensions.txt:3-4)
-> O monitored-processes.txt lista os programas que o monitor observa. (README.md:102) (config/monitored-processes.txt:5)
-> O allowed-hosts.txt libera hosts com a internet cortada; vazio, só o localhost do WAMP. (README.md:103) (config/allowed-hosts.txt:3)
+> Cada opção resolve um problema de dia de prova. (README.md:5)
+> A limpeza garante que ninguém ache arquivos da turma anterior, e só toca nas pastas que você listou. (README.md:15) (README.md:101)
+> As extensões tiram do VS Code os assistentes de IA e tudo o que você não autorizou. (README.md:18)
+> O corte de internet deixa abertos só os sites que você liberar, como uma documentação. (README.md:21) (README.md:103)
+> O monitor, por padrão, não bloqueia: ele anota pendrives conectados e IAs locais abertas, e você fica com o registro. (README.md:20) (config/monitored-processes.txt:3-5) (native/App.xaml:564-590)
+> E o resto fica desligado: numa prova de lógica, WAMP e banco nem entram. (README.md:88)
 
-**Visual:** quatro cartões com os botões "Abrir cleanup-folders.txt", "Abrir extensions.txt", "Abrir allowed-hosts.txt" e "Abrir monitored-processes.txt" (`native/App.xaml:404`, `native/App.xaml:427`, `native/App.xaml:450`, `native/App.xaml:576`); Bloco de Notas mostrando as listas e as linhas de comentário com `#`.
+**Visual:** janela do Zelador à esquerda, rolando até o cartão de cada recurso; à direita, um cartão de "para quê" com uma frase curta: "Cada turma começa do zero", "Editor sem IA", "Só a documentação liberada", "Registro, não bloqueio", "Ligue só o necessário".
 
-## Cena 05 — Preparar sessão
+## Cena 04 — Preparar sessão
 
 **Narração:**
 
-> Confira as opções e clique em Preparar sessão. (native/App.xaml:645) (README.md:64)
+> No laboratório, conecte o pendrive, abra o Zelador e clique em Preparar sessão. (README.md:62-64)
 > Revise o resumo e confirme. (README.md:65)
-> Primeiro limpa o computador: apaga as pastas do cleanup-folders.txt e esvazia a lixeira. (bin/setup_session.bat:43) (README.md:15)
-> Nessa etapa ele também sincroniza as extensões do VS Code e apaga os bancos dos projetos da pasta de trabalho. (bin/cleanup_wamp.bat:71-73) (bin/cleanup_wamp.bat:25-28)
-> Depois inicia o WAMP e espera o MySQL responder. (bin/setup_session.bat:80) (bin/start_wamp.bat:56)
-> Em seguida remove metadados do macOS, importa o .sql e copia a prova para a pasta de trabalho. (bin/setup_session.bat:176-221)
-> Então liga o monitor e, se o corte estiver ligado, aplica a whitelist antes do VS Code. (bin/setup_session.bat:238) (bin/setup_session.bat:287-310) (bin/setup_session.bat:323)
-> No fim, o terminal fecha sozinho e o VS Code abre na pasta da prova. (README.md:66)
+> Primeiro, a máquina é limpa. (bin/setup_session.bat:43)
+> Depois o WAMP sobe e o banco da prova é importado. (bin/setup_session.bat:80) (bin/setup_session.bat:176-221)
+> A prova é copiada para a pasta do aluno. (README.md:16)
+> E o VS Code abre direto na pasta da prova, com o monitor já rodando. (README.md:66) (bin/setup_session.bat:238)
+> Quando o terminal fecha sozinho, ejete o pendrive e vá para a próxima máquina. (README.md:66-67)
 
-**Visual:** botão "Preparar sessão" (`native/App.xaml:645`); janela de confirmação; console com as etapas 1/4 a 4/4, incluindo `[1/4] Running cleanup...` (`bin/setup_session.bat:43`), `[1/4] Dropping databases of projects in ...` (`bin/cleanup_wamp.bat:28`) e `[3/4] Syncing VS Code extensions...` (`bin/cleanup_wamp.bat:73`); VS Code abrindo na pasta copiada.
+**Visual:** diálogo de confirmação; linha do tempo das etapas reais do `setup_session.bat` acendendo uma a uma.
 
-## Cena 06 — Durante a prova
-
-**Narração:**
-
-> Durante a prova, o monitor roda em segundo plano e registra em JSON quando um programa monitorado abre ou fecha e quando um dispositivo externo é conectado. (README.md:20) (bin/MONITOR.md:3)
-> O relatório fica em %LOCALAPPDATA% e é exportado para a pasta do projeto no pendrive. (bin/MONITOR.md:44-45) (bin/finish_session.bat:184-187)
-> O corte de internet vale para o usuário do Windows logado e para programas que obedecem ao proxy e às políticas do Chrome e do Edge. (README.md:21) (native/App.xaml:439)
-> Ele não bloqueia Firefox com proxy próprio, sockets diretos, outros perfis nem o celular; para isso, o isolamento precisa ser na rede. (README.md:103) (README.md:117)
-
-**Visual:** console real com `[4/4] Starting monitor and VS Code...` (`bin/setup_session.bat:238`) e, abaixo, três linhas de `.jsonl` com os eventos `session_start`, `watched_process_discovered` e `device_connected` (`bin/MONITOR.md:47`). O monitor roda oculto, sem ícone na bandeja (`bin/MONITOR.md:11`). Ao lado, um cartão neutro **"Bloqueado pela política"** no lugar da página externa, pela política `URLBlocklist` do Chrome/Edge, sem logotipo de terceiros (`bin/InternetWhitelist.ps1:39-44`). Selo de "limite honesto".
-
-## Cena 07 — Encerrar sessão
+## Cena 05 — Durante a prova
 
 **Narração:**
 
-> No fim, conecte o pendrive, abra o Zelador.exe e escolha Encerrar sessão. (README.md:73-75)
-> Clique em Encerrar sessão e confirme. (README.md:76)
-> Primeiro remove o bloqueio de internet. (bin/finish_session.bat:46-52)
-> Depois copia o projeto do aluno para o pendrive. (bin/finish_session.bat:56-169)
-> Se a pasta de destino existir, cria uma pasta numerada em vez de misturar. (bin/finish_session.bat:141-158)
-> O relatório do monitor vai junto. (README.md:79)
-> Por fim, encerra o monitor e limpa o computador para a próxima turma. (bin/finish_session.bat:173-229)
+> Durante a prova, o monitor roda escondido, em segundo plano. (bin/MONITOR.md:11)
+> Cada evento entra num relatório com data e hora. (bin/MONITOR.md:3)
+> Com o corte ligado, qualquer site fora da lista aparece bloqueado no navegador. (bin/InternetWhitelist.ps1:39-44)
+> Um limite honesto: o corte vale para o usuário logado e para programas que respeitam o proxy; isolamento total, só pela rede. (README.md:119)
 
-**Visual:** modo "Encerrar sessão"; console **sem barra de progresso**, porque o robocopy roda com `/NP` (`bin/finish_session.bat:165`). Mostrar as linhas reais `WARNING: "..." already exists. Copying to a numbered folder instead of merging.`, `Using numbered destination: "..."`, `Copying "..." to "..."`, `Copy completed.` e `Session finished.` (`bin/finish_session.bat:149-233`). A pasta numerada aparece como `prova-php-012` — nome + número (`bin/finish_session.bat:152-155`), sem barra.
+**Visual:** console do monitor; linhas do relatório `.jsonl`; cartão "Bloqueado pela política"; selo de "limite honesto".
 
-## Cena 08 — Primeiro uso do WAMP
+## Cena 06 — Encerrar sessão
 
 **Narração:**
 
-> No primeiro uso, o Zelador chama runas com savecred para abrir o WAMP como administrador. (bin/start_wamp.bat:98-101) (bin/start_wamp.bat:124-126)
-> O Windows pede a senha uma vez e guarda para as próximas sessões. (bin/start_wamp.bat:99-101)
-> Se o WAMP já estiver aberto, ele só inicia o serviço do MySQL. (bin/start_wamp.bat:110-114)
-> O script espera até sessenta segundos pelo MySQL. (bin/start_wamp.bat:42) (bin/start_wamp.bat:56-63)
+> No fim, abra o Zelador no computador do aluno e escolha Encerrar sessão. (README.md:73-76)
+> Confirme, e o resto é automático. (README.md:76)
+> A internet volta ao normal. (bin/finish_session.bat:46-52)
+> O projeto do aluno vai para o seu pendrive, com o relatório do monitor; se a pasta já existir, ele cria outra, numerada, sem misturar entregas. (README.md:77-79) (bin/finish_session.bat:141-158)
+> O monitor é encerrado. (bin/finish_session.bat:173-187)
+> E a máquina fica limpa para a próxima turma. (README.md:80)
 
-**Visual:** janela do `runas` pedindo a senha do administrador; ícone do WAMP ficando verde; console aguardando o MySQL.
+**Visual:** modo "Encerrar sessão"; linha do tempo do `finish_session.bat`; pasta numerada `prova-php-012` (nome + número, `bin/finish_session.bat:152`).
 
-## Cena 09 — JSON inválido e Recarregar
-
-**Narração:**
-
-> Se o settings.json estiver inválido, o Zelador mostra settings.json inválido e não sobrescreve o arquivo. (native/SessionApp.ps1:342)
-> Corrija o arquivo fora do aplicativo e clique em Recarregar. (native/App.xaml:346) (native/SessionApp.ps1:676)
-
-**Visual:** banner vermelho com o título literal `settings.json inválido` e o texto "O arquivo não será sobrescrito. Corrija-o e recarregue." (`native/SessionApp.ps1:342`); ao lado, **só** o botão `Recarregar` — `Tentar salvar` fica oculto (`native/SessionApp.ps1:67-79`, chamada `Set-Banner ... $false $true`). Editor abrindo o `config/settings.json` com uma vírgula sobrando.
-
-## Cena 10 — Ejetar e fechar
+## Cena 07 — Primeiro uso do WAMP
 
 **Narração:**
 
-> Ao terminar, feche o Zelador e ejete o pendrive com segurança. (README.md:67)
-> O monitor roda fora do pendrive, então a ejeção não interrompe o trabalho. (bin/MONITOR.md:80)
-> Baixe a versão mais recente em github.com/werlang/zelador/releases. (README.md:30)
-> Bom trabalho, e boa prova!
+> Uma dica para a primeira vez em cada computador. (bin/start_wamp.bat:98-101)
+> Para abrir o WAMP como administrador, o Windows pede a senha uma única vez. (bin/start_wamp.bat:99-101)
+> Depois ela fica salva, e as próximas sessões seguem direto. (bin/start_wamp.bat:101)
 
-**Visual:** ícone de ejeção segura; pendrive removido; cartela final com o endereço do GitHub Releases.
+**Visual:** console chamando o `runas`; janela pedindo a senha; WAMP aberto e MySQL respondendo.
+
+## Cena 08 — Pronto para a prova
+
+**Narração:**
+
+> Configure uma vez: as escolhas ficam salvas no pendrive e valem para todas as máquinas. (README.md:34) (README.md:55)
+> Baixe o Zelador em github.com/werlang/zelador. (README.md:30)
+> Boa prova!
+
+**Visual:** pendrive ejetado com segurança; cartela final com o endereço do GitHub Releases.

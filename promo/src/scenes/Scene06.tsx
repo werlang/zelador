@@ -9,10 +9,10 @@ import {ConsolePanel, MONO, Panel, SceneFrame} from './common';
 export const Scene06: React.FC<{scene: TimingScene}> = ({scene}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const consoleAt = anchorTime(6, 'console-monitor');
-  const reportAt = anchorTime(6, 'report');
-  const policyAt = anchorTime(6, 'policy-card');
-  const limitsAt = anchorTime(6, 'limits');
+  const consoleAt = anchorTime(5, 'console-monitor');
+  const reportAt = anchorTime(5, 'report');
+  const policyAt = anchorTime(5, 'policy-card');
+  const limitsAt = anchorTime(5, 'limits');
   const reveal = (at: number) =>
     interpolate(frame, [(at - 0.4) * fps, at * fps], [0, 1], {
       extrapolateLeft: 'clamp',

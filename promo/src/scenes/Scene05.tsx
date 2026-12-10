@@ -13,27 +13,27 @@ export const Scene05: React.FC<{scene: TimingScene}> = ({scene}) => {
   const steps = [
     {time: at(2), title: '[1/4] Running cleanup...', detail: 'cleanup_wamp.bat'},
     {
-      time: at(3),
+      time: at(2) + 1.2,
       title: 'Dropping databases of projects in C:\\wamp64\\www...',
       detail: 'Syncing VS Code extensions...',
     },
-    {time: at(4), title: '[2/4] Starting WAMP...', detail: 'Waiting for MySQL to start (up to 60 seconds)...'},
+    {time: at(3), title: '[2/4] Starting WAMP...', detail: 'Waiting for MySQL to start (up to 60 seconds)...'},
     {
-      time: at(5),
+      time: at(4),
       title: '[3/4] Preparing the project from the flash drive...',
       detail: 'macOS metadata, database import and project copy',
     },
     {
-      time: at(6),
+      time: at(5),
       title: '[4/4] Starting monitor and VS Code...',
       detail: 'Internet whitelist applied (só se Cortar internet estiver ligado)',
     },
     {
-      time: at(7),
+      time: at(5) + 1.4,
       title: 'code "%PROJECT_DEST%"',
       detail: 'VS Code abre na pasta da prova',
     },
-    {time: at(7) + 4.5, title: 'Setup completed successfully!', detail: ''},
+    {time: at(6), title: 'Setup completed successfully!', detail: ''},
   ];
 
   return (

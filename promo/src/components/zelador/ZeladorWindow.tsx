@@ -345,7 +345,7 @@ export const ZeladorWindow: React.FC<ZeladorWindowProps> = ({
 
             <DependentCard
               title="Pasta de origem da prova"
-              hint="Origem dos arquivos da prova, em caminho relativo à raiz do Zelador (ex.: public). Ativa se alguma opção da prova estiver ligada."
+              hint="Nome da pasta da prova na raiz do pendrive (ex.: public), sem \ ou /. Ativa se alguma opção da prova estiver ligada."
               enabled={sourceFolderEnabled}
               highlight={card('sourceFolder')}
             >

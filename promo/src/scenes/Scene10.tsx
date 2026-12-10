@@ -8,7 +8,7 @@ import {MONO, Panel, PendriveGraphic, SceneFrame} from './common';
 export const Scene10: React.FC<{scene: TimingScene}> = ({scene}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const ejectAt = anchorTime(10, 'eject');
+  const ejectAt = anchorTime(8, 'eject');
   const ejectOpacity = interpolate(frame, [ejectAt * fps, (ejectAt + 0.6) * fps], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
@@ -67,7 +67,7 @@ export const Scene10: React.FC<{scene: TimingScene}> = ({scene}) => {
       </Panel>
 
       <div style={{position: 'absolute', left: 120, top: 800, fontSize: 26, color: colors.onPineMuted, opacity: closingOpacity}}>
-        Bom trabalho, e boa prova!
+        Boa prova!
       </div>
     </SceneFrame>
   );

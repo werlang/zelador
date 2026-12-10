@@ -8,52 +8,45 @@ import {ConsolePanel, MONO, Panel, SceneFrame} from './common';
 export const Scene08: React.FC<{scene: TimingScene}> = ({scene}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const launchAt = anchorTime(8, 'console-launch');
-  const passwordAt = anchorTime(8, 'password-prompt');
-  const alreadyOpenAt = anchorTime(8, 'wamp-open-branch');
-  const runningAt = anchorTime(8, 'mysql-running');
+  const launchAt = anchorTime(7, 'console-launch');
+  const passwordAt = anchorTime(7, 'password-prompt');
+  const runningAt = anchorTime(7, 'mysql-running');
 
-  const branchOpacity = interpolate(frame, [(alreadyOpenAt - 0.4) * fps, alreadyOpenAt * fps], [0, 1], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
   const runningOpacity = 1;
 
   return (
     <SceneFrame number={scene.number} title={scene.title}>
-      <ConsolePanel
-        style={{position: 'absolute', left: 80, top: 240, width: 1000, height: 260}}
-        fontSize={18}
-        lineTimes={[launchAt, launchAt + 0.5, passwordAt, passwordAt + 0.5, runningAt, runningAt + 1]}
-        lines={[
-          'runas.exe /user:Administrador /savecred "cmd /C start C:\\wamp64\\wampmanager.exe"',
-          '- Launching "C:\\wamp64\\wampmanager.exe" as Administrador...',
-          // Texto do prompt do Windows pt-BR, não do repositório.
-          'Digite a senha para Administrador:',
-          '********',
-          'Waiting for MySQL to start (up to 60 seconds)...',
-          {text: 'MySQL server is running.', color: consoleColors.text},
-        ]}
-      />
-
       <Panel
         style={{
           position: 'absolute',
           left: 80,
-          top: 620,
+          top: 160,
           width: 1000,
-          height: 90,
-          opacity: branchOpacity,
-          padding: '14px 18px',
+          height: 64,
+          padding: '10px 16px',
         }}
       >
-        <div style={{fontFamily: MONO, fontSize: 12, color: colors.amber, fontWeight: weights.bold}}>
-          SE O WAMP JÁ ESTIVER ABERTO
+        <div style={{fontFamily: MONO, fontSize: 11, color: colors.amber, fontWeight: weights.bold}}>
+          comando executado pelo script (bin/start_wamp.bat:126)
         </div>
-        <div style={{fontFamily: MONO, fontSize: 14, color: colors.muted, marginTop: 4}}>
-          Starting the MySQL/MariaDB service as Administrador...
+        <div style={{fontFamily: MONO, fontSize: 14, color: colors.ink, marginTop: 4}}>
+          runas.exe /user:Administrador /savecred &quot;cmd /C start C:\wamp64\wampmanager.exe&quot;
         </div>
       </Panel>
+
+      <ConsolePanel
+        style={{position: 'absolute', left: 80, top: 250, width: 1000, height: 260}}
+        fontSize={18}
+        lineTimes={[launchAt, passwordAt, passwordAt + 0.5, runningAt]}
+        lines={[
+          '- Launching "C:\\wamp64\\wampmanager.exe" as Administrador...',
+          // Texto do prompt do Windows pt-BR, não do repositório; o cursor fica,
+          // mas o runas não ecoa caracteres da senha.
+          'Digite a senha para Administrador: ▌',
+          'Waiting for MySQL to start (up to 60 seconds)...',
+          {text: 'MySQL server is running.', color: consoleColors.text},
+        ]}
+      />
 
       <Panel style={{position: 'absolute', left: 1100, top: 320, width: 740, height: 220, opacity: runningOpacity}}>
         <div style={{display: 'flex', alignItems: 'center', gap: 20}}>
