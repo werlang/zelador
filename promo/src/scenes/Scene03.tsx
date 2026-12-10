@@ -14,7 +14,7 @@ import {MONO, SceneFrame} from './common';
  */
 type Insight = {
   element: string;
-  card: ZeladorCardId;
+  card: ZeladorCardId | null;
   /** Rolagem lógica da janela (px no espaço 920×712) que deixa o cartão visível. */
   scroll: number;
   kicker: string;
@@ -68,6 +68,15 @@ const INSIGHTS: Insight[] = [
     headline: 'Ligue só o necessário',
     detail: 'Sem WAMP e sem banco: desligue, e os campos ligados a eles ficam inativos.',
   },
+  {
+    element: 'insight-saved',
+    card: null,
+    scroll: 0,
+    kicker: 'Configuração',
+    headline: 'Salvo na hora',
+    detail: 'Cada mudança vai para o settings.json do pendrive e continua lá quando você abrir o Zelador de novo.',
+    file: 'settings.json',
+  },
 ];
 
 const WINDOW_SCALE = 1.06;
@@ -100,7 +109,7 @@ export const Scene03: React.FC<{scene: TimingScene}> = ({scene}) => {
   });
 
   // Na última ideia ("ligue só o necessário") o WAMP e o banco desligam na tela.
-  const wampAt = times[INSIGHTS.length - 1];
+  const wampAt = times[INSIGHTS.findIndex((insight) => insight.element === 'insight-wamp')];
   const wampOff = seconds >= wampAt + 0.9;
   // Na ideia do corte de internet, o interruptor liga (ele vem desligado por padrão).
   const internetOn = seconds >= times[2] + 0.7;

@@ -39,28 +39,62 @@ export const Scene06: React.FC<{scene: TimingScene}> = ({scene}) => {
         ]}
       />
 
-      <Panel style={{position: 'absolute', left: 1020, top: 280, width: 820, height: 400, opacity: reveal(policyAt)}}>
-        <div style={{fontSize: 21, fontWeight: weights.semiBold, color: colors.pine}}>Cortar internet (whitelist)</div>
+      <Panel style={{position: 'absolute', left: 1020, top: 250, width: 820, height: 470, opacity: reveal(policyAt)}}>
+        <div style={{fontSize: 21, fontWeight: weights.semiBold, color: colors.pine}}>Com o corte ligado</div>
         <div style={{marginTop: 16, border: `1px solid ${colors.line}`, borderRadius: radii.card, overflow: 'hidden'}}>
           <WindowsTitleBar title="navegador" variant="light" height={30} />
-          <div style={{padding: '28px 22px', textAlign: 'center'}}>
-            <div style={{fontSize: 34, fontWeight: weights.semiBold, color: colors.pine, lineHeight: 1.15}}>
-              Bloqueado pela política
+          <div style={{fontFamily: MONO, fontSize: 15, color: colors.muted, padding: '10px 18px', borderBottom: `1px solid ${colors.line}`}}>
+            www.google.com
+          </div>
+          <div style={{padding: '30px 22px 32px', textAlign: 'center'}}>
+            <div style={{fontSize: 34, fontWeight: weights.semiBold, color: colors.ink, lineHeight: 1.15}}>
+              Não há conexão com a Internet
             </div>
-            <div style={{fontFamily: MONO, fontSize: 14, color: colors.muted, marginTop: 10}}>URLBlocklist = *</div>
+            <div style={{fontSize: 17, color: colors.muted, marginTop: 10}}>O site simplesmente não carrega.</div>
           </div>
         </div>
-        <div style={{marginTop: 20, opacity: 0.55 + 0.45 * reveal(limitsAt)}}>
-          <div style={{fontFamily: MONO, fontSize: 12, letterSpacing: 1.6, color: colors.amber, fontWeight: weights.bold}}>
-            LIMITE HONESTO
-          </div>
-          <div style={{marginTop: 8, fontSize: 19, lineHeight: 1.4, color: colors.ink}}>
-            <div>Só o usuário do Windows logado.</div>
-            <div>Só programas que obedecem ao proxy/política.</div>
-            <div style={{color: colors.muted}}>
-              Firefox com proxy próprio, sockets diretos, outros perfis e o celular não são bloqueados.
+        <div style={{marginTop: 22, display: 'flex', flexDirection: 'column', gap: 10}}>
+          {[
+            {host: 'localhost', note: 'WAMP', ok: true},
+            {host: 'www.php.net', note: 'na sua lista', ok: true},
+            {host: 'chatgpt.com', note: 'fora da lista', ok: false},
+          ].map((row, index) => (
+            <div
+              key={row.host}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 14,
+                fontSize: 20,
+                opacity: interpolate(frame, [(policyAt + 1 + index * 0.5) * fps, (policyAt + 1.4 + index * 0.5) * fps], [0, 1], {
+                  extrapolateLeft: 'clamp',
+                  extrapolateRight: 'clamp',
+                }),
+              }}
+            >
+              <div
+                style={{
+                  width: 26,
+                  height: 26,
+                  borderRadius: '50%',
+                  background: row.ok ? colors.green : colors.danger,
+                  color: colors.onPine,
+                  fontSize: 16,
+                  fontWeight: weights.bold,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                {row.ok ? '✓' : '×'}
+              </div>
+              <div style={{fontFamily: MONO, color: colors.ink, width: 260}}>{row.host}</div>
+              <div style={{color: colors.muted}}>{row.ok ? `abre · ${row.note}` : `sem internet · ${row.note}`}</div>
             </div>
-          </div>
+          ))}
+        </div>
+        <div style={{marginTop: 22, fontSize: 18, color: colors.muted, opacity: reveal(limitsAt)}}>
+          Vale para o usuário do Windows logado.
         </div>
       </Panel>
     </SceneFrame>

@@ -11,6 +11,7 @@
   {"scene": 3, "sentence": 3, "element": "insight-internet"},
   {"scene": 3, "sentence": 4, "element": "insight-monitor"},
   {"scene": 3, "sentence": 5, "element": "insight-wamp"},
+  {"scene": 3, "sentence": 6, "element": "insight-saved"},
   {"scene": 4, "sentence": 2, "element": "timeline-cleanup"},
   {"scene": 4, "sentence": 3, "element": "timeline-wamp"},
   {"scene": 4, "sentence": 4, "element": "timeline-project"},
@@ -24,10 +25,7 @@
   {"scene": 6, "sentence": 3, "element": "timeline-copy"},
   {"scene": 6, "sentence": 4, "element": "timeline-monitor"},
   {"scene": 6, "sentence": 5, "element": "timeline-cleanup"},
-  {"scene": 7, "sentence": 0, "element": "console-launch"},
-  {"scene": 7, "sentence": 1, "element": "password-prompt"},
-  {"scene": 7, "sentence": 2, "element": "mysql-running"},
-  {"scene": 8, "sentence": 0, "element": "eject"},
-  {"scene": 8, "sentence": 1, "element": "release-card"},
-  {"scene": 8, "sentence": 2, "element": "closing"}
+  {"scene": 7, "sentence": 0, "element": "update"},
+  {"scene": 7, "sentence": 1, "element": "release-card"},
+  {"scene": 7, "sentence": 2, "element": "closing"}
 ]

@@ -25,6 +25,9 @@ export const colors = {
   focus: '#2E7D5B',
   onPine: '#F4F1E8',
   onPineMuted: '#BDCCC2',
+  // Botão de atualização no cabeçalho (App.xaml:301-303, SessionApp.ps1:731-732).
+  updateBg: 'rgba(255, 255, 255, 0.15)', // WPF #26FFFFFF (AARRGGBB)
+  updateBorder: 'rgba(255, 255, 255, 0.33)', // WPF #55FFFFFF
 } as const;
 
 export const typography = {

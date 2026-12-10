@@ -1,72 +1,108 @@
 import type React from 'react';
-import {interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
-import {colors, weights} from '../theme/tokens';
+import {interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
+import {colors, radii, shadow, weights} from '../theme/tokens';
 import {anchorTime} from '../video/anchors';
 import type {TimingScene} from '../video/timing';
-import {MONO, Panel, PendriveGraphic, SceneFrame} from './common';
+import {MONO, Panel, SceneFrame} from './common';
 
+/**
+ * Cena final: atualização automática pelo próprio app, link do Releases e despedida.
+ * O botão reproduz o texto de SessionApp.ps1:729 ("Atualização v<versão> · Baixar").
+ */
 export const Scene10: React.FC<{scene: TimingScene}> = ({scene}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const ejectAt = anchorTime(8, 'eject');
-  const ejectOpacity = interpolate(frame, [ejectAt * fps, (ejectAt + 0.6) * fps], [0, 1], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
-  const releaseOpacity = 1;
-  const closingOpacity = 1;
+  const updateAt = anchorTime(7, 'update');
+  const releaseAt = anchorTime(7, 'release-card');
+  const closingAt = anchorTime(7, 'closing');
+  const fade = (at: number) =>
+    interpolate(frame, [(at - 0.3) * fps, (at + 0.3) * fps], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const buttonIn = spring({frame: frame - Math.round((updateAt + 0.8) * fps), fps, config: {damping: 14}});
+  const pulse = 0.5 + 0.5 * Math.sin((frame / fps) * Math.PI * 1.6);
 
   return (
     <SceneFrame number={scene.number} title={scene.title} tone="pine">
-      <div style={{position: 'absolute', left: 120, top: 360, opacity: ejectOpacity}}>
-        <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: 34}}>
-          <div
-            style={{
-              width: 0,
-              height: 0,
-              borderLeft: '26px solid transparent',
-              borderRight: '26px solid transparent',
-              borderBottom: `34px solid ${colors.onPine}`,
-            }}
-          />
-          <div style={{width: 70, height: 4, background: colors.onPine, marginTop: 10}} />
+      <div
+        style={{
+          position: 'absolute',
+          left: 120,
+          top: 190,
+          width: 1000,
+          height: 190,
+          background: colors.pine,
+          border: `1px solid ${colors.onPineMuted}`,
+          borderRadius: radii.card,
+          boxShadow: shadow.window,
+          padding: '34px 40px',
+          boxSizing: 'border-box',
+          opacity: fade(updateAt),
+        }}
+      >
+        <div style={{display: 'flex', alignItems: 'baseline', gap: 14}}>
+          <div style={{fontSize: 48, fontWeight: weights.semiBold, color: colors.onPine}}>Zelador</div>
+          <div style={{fontSize: 22, color: colors.onPineMuted}}>v0.3.3</div>
         </div>
-        <PendriveGraphic label="ZELADOR" style={{scale: 1.35, transformOrigin: 'left center'}} />
-        <div style={{marginTop: 40, fontSize: 18, color: colors.onPineMuted}}>pendrive</div>
+        <div style={{fontSize: 22, color: colors.onPineMuted, marginTop: 6}}>Preparação e encerramento de sessões de prova</div>
+        <div
+          style={{
+            position: 'absolute',
+            right: 34,
+            top: 30,
+            fontSize: 20,
+            color: colors.onPine,
+            background: colors.updateBg,
+            border: `1px solid ${colors.updateBorder}`,
+            borderRadius: radii.control,
+            padding: '7px 16px',
+            opacity: buttonIn,
+            transform: `scale(${0.9 + 0.1 * buttonIn})`,
+            boxShadow: `0 0 0 ${4 + 6 * pulse}px rgba(244, 241, 232, ${0.12 * buttonIn})`,
+          }}
+        >
+          Atualização v0.3.4 · Baixar
+        </div>
+      </div>
+      <div style={{position: 'absolute', left: 120, top: 400, width: 1000, fontSize: 24, color: colors.onPineMuted, lineHeight: 1.45, opacity: fade(updateAt + 1.2)}}>
+        Atualiza direto no pendrive e mantém suas configurações.
       </div>
 
-      <Panel style={{position: 'absolute', left: 860, top: 300, width: 940, height: 320, opacity: releaseOpacity}}>
-        <div style={{fontSize: 13, letterSpacing: 2.4, fontWeight: weights.bold, color: colors.muted}}>
-          VERSÃO MAIS RECENTE
+      <Panel style={{position: 'absolute', left: 120, top: 520, width: 1000, height: 250, opacity: fade(releaseAt)}}>
+        <div style={{fontSize: 15, letterSpacing: 2.4, fontWeight: weights.bold, color: colors.muted}}>BAIXE O ZELADOR</div>
+        <div style={{fontFamily: MONO, fontSize: 34, color: colors.pine, lineHeight: 1.3, marginTop: 18}}>
+          github.com/werlang/zelador
         </div>
-        <div style={{fontFamily: MONO, fontSize: 30, color: colors.pine, lineHeight: 1.3, marginTop: 16}}>
-          github.com/werlang/zelador/releases
-        </div>
-        <div style={{marginTop: 26, borderTop: `1px solid ${colors.line}`, paddingTop: 20, display: 'flex', alignItems: 'center', gap: 14}}>
+        <div style={{marginTop: 24, borderTop: `1px solid ${colors.line}`, paddingTop: 20, display: 'flex', alignItems: 'center', gap: 14}}>
           <div
             style={{
-              width: 54,
-              height: 62,
+              width: 46,
+              height: 54,
               border: `2px solid ${colors.green}`,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               fontFamily: MONO,
-              fontSize: 12,
+              fontSize: 11,
               fontWeight: weights.bold,
               color: colors.greenDark,
             }}
           >
             ZIP
           </div>
-          <div style={{fontFamily: MONO, fontSize: 24, color: colors.ink}}>Zelador-v0.3.3.zip</div>
-        </div>
-        <div style={{marginTop: 22, fontSize: 20, color: colors.muted, lineHeight: 1.4}}>
-          Baixe a versão mais recente e extraia no pendrive.
+          <div style={{fontFamily: MONO, fontSize: 24, color: colors.ink}}>Releases → Zelador-v0.3.3.zip</div>
         </div>
       </Panel>
 
-      <div style={{position: 'absolute', left: 120, top: 800, fontSize: 26, color: colors.onPineMuted, opacity: closingOpacity}}>
+      <div
+        style={{
+          position: 'absolute',
+          left: 1240,
+          top: 470,
+          fontSize: 92,
+          fontWeight: weights.semiBold,
+          color: colors.onPine,
+          opacity: fade(closingAt),
+        }}
+      >
         Boa prova!
       </div>
     </SceneFrame>

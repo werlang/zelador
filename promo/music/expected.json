@@ -2,8 +2,8 @@
   "seed": 20261210,
   "bpm": 92,
   "duckDb": 17.0,
-  "timingSha256": "204b769f4b44e3b87b7ef7bcb6232fef3a93f6259d7dfd887cd3c5fb7a5cbf99",
-  "md5": "182a920c87fb005956401b373218e329",
+  "timingSha256": "5bf62656497c032b6af50022d09d79a12dd64f1b8185d6f13b54100fb0ecd2b5",
+  "md5": "bba8c0ebdc33630f6455e3263bd7131b",
   "generatedBy": "music/generate.py --bless",
   "note": "Depende só de seed + timing + constantes; o nível relativo à voz é aplicado em music/mix.py."
 }

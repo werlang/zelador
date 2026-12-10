@@ -14,7 +14,7 @@ export const WindowStage: React.FC<
     style?: React.CSSProperties;
   } & Pick<
     ZeladorWindowProps,
-    'scroll' | 'highlight' | 'banner' | 'mode' | 'switches' | 'fields' | 'projectPath' | 'version'
+    'scroll' | 'highlight' | 'banner' | 'mode' | 'switches' | 'fields' | 'projectPath' | 'version' | 'impactSummary'
   >
 > = ({scale, left, top, style, ...windowProps}) => (
   <div

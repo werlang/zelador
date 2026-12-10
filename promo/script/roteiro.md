@@ -36,8 +36,9 @@ O texto falado de cada cena é extraído por `node script/falado.mjs`; as citaç
 > O corte de internet deixa abertos só os sites que você liberar, como uma documentação. (README.md:21) (README.md:103)
 > O monitor, por padrão, não bloqueia: ele anota pendrives conectados e IAs locais abertas, e você fica com o registro. (README.md:20) (config/monitored-processes.txt:3-5) (native/App.xaml:564-590)
 > E o resto fica desligado: numa prova de lógica, WAMP e banco nem entram. (README.md:88)
+> Cada mudança é salva na hora no settings.json do pendrive, e continua lá quando você abrir o Zelador de novo. (README.md:34) (native/App.xaml:382) (AGENTS.md:55)
 
-**Visual:** janela do Zelador à esquerda, rolando até o cartão de cada recurso; à direita, um cartão de "para quê" com uma frase curta: "Cada turma começa do zero", "Editor sem IA", "Só a documentação liberada", "Registro, não bloqueio", "Ligue só o necessário".
+**Visual:** janela do Zelador à esquerda, rolando até o cartão de cada recurso; à direita, um cartão de "para quê" com uma frase curta: "Cada turma começa do zero", "Editor sem IA", "Só a documentação liberada", "Registro, não bloqueio", "Ligue só o necessário", "Salvo na hora".
 
 ## Cena 04 — Preparar sessão
 
@@ -59,10 +60,10 @@ O texto falado de cada cena é extraído por `node script/falado.mjs`; as citaç
 
 > Durante a prova, o monitor roda escondido, em segundo plano. (bin/MONITOR.md:11)
 > Cada evento entra num relatório com data e hora. (bin/MONITOR.md:3)
-> Com o corte ligado, qualquer site fora da lista aparece bloqueado no navegador. (bin/InternetWhitelist.ps1:39-44)
-> Um limite honesto: o corte vale para o usuário logado e para programas que respeitam o proxy; isolamento total, só pela rede. (README.md:119)
+> Com o corte ligado, o navegador simplesmente fica sem internet; só abrem o localhost e os sites da sua lista. (native/SessionApp.Core.ps1:692) (README.md:103)
+> Isso vale para o usuário do Windows que está logado. (README.md:21)
 
-**Visual:** console do monitor; linhas do relatório `.jsonl`; cartão "Bloqueado pela política"; selo de "limite honesto".
+**Visual:** console do monitor; linhas do relatório `.jsonl`; navegador mostrando "Sem conexão com a internet" para um site comum e abrindo o localhost e um site da lista.
 
 ## Cena 06 — Encerrar sessão
 
@@ -75,24 +76,14 @@ O texto falado de cada cena é extraído por `node script/falado.mjs`; as citaç
 > O monitor é encerrado. (bin/finish_session.bat:173-187)
 > E a máquina fica limpa para a próxima turma. (README.md:80)
 
-**Visual:** modo "Encerrar sessão"; linha do tempo do `finish_session.bat`; pasta numerada `prova-php-012` (nome + número, `bin/finish_session.bat:152`).
+**Visual:** a janela do Zelador com o modo "Encerrar sessão" selecionado; depois a linha do tempo do `finish_session.bat`; pasta numerada `prova-php-012` (nome + número, `bin/finish_session.bat:152`).
 
-## Cena 07 — Primeiro uso do WAMP
-
-**Narração:**
-
-> Uma dica para a primeira vez em cada computador. (bin/start_wamp.bat:98-101)
-> Para abrir o WAMP como administrador, o Windows pede a senha uma única vez. (bin/start_wamp.bat:99-101)
-> Depois ela fica salva, e as próximas sessões seguem direto. (bin/start_wamp.bat:101)
-
-**Visual:** console chamando o `runas`; janela pedindo a senha; WAMP aberto e MySQL respondendo.
-
-## Cena 08 — Pronto para a prova
+## Cena 07 — Pronto para a prova
 
 **Narração:**
 
-> Configure uma vez: as escolhas ficam salvas no pendrive e valem para todas as máquinas. (README.md:34) (README.md:55)
+> Quando houver internet, o próprio Zelador avisa que saiu uma versão nova e se atualiza no pendrive, sem perder suas configurações. (README.md:109) (native/SessionApp.ps1:729)
 > Baixe o Zelador em github.com/werlang/zelador. (README.md:30)
 > Boa prova!
 
-**Visual:** pendrive ejetado com segurança; cartela final com o endereço do GitHub Releases.
+**Visual:** cabeçalho do Zelador com o botão "Atualização v0.3.4 · Baixar" no canto superior direito (`native/SessionApp.ps1:729`); cartela final com o endereço do GitHub Releases.

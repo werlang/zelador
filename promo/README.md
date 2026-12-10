@@ -4,14 +4,14 @@ Rodada 1: roteiro citado, dicionário de pronúncia e bateria de vozes TTS locai
 Rodada 2: correções de visual, projeto Remotion e recriação da janela do Zelador.
 Rodada 3: música determinística, cenas, legendas, capítulos, MP4 final e o
 portão `npm run check`.
-Versão atual: roteiro de 8 cenas (~3 min) que explica **para que serve** cada
+Versão atual: roteiro de 7 cenas (~2:50) que explica **para que serve** cada
 recurso, narração com **Gemini 3.8 Flash TTS** (voz `Sulafat`) e trilha em Ré
 maior. O vídeo em si não é gerado por IA: tudo é desenhado em código (Remotion).
 A transcrição de conferência (faster-whisper) roda na máquina.
 
 ## Roteiro e texto falado
 
-- `script/roteiro.md` — roteiro pt-BR em 8 cenas. Cada afirmação factual cita
+- `script/roteiro.md` — roteiro pt-BR em 7 cenas. Cada afirmação factual cita
   `arquivo:linha` do repositório; os textos de interface vêm de `native/App.xaml`.
 - `script/pronuncia.json` — dicionário `{ "original": "falado" }`.
   Casamento por **palavra inteira**, sem diferenciar maiúsculas/minúsculas
@@ -138,10 +138,10 @@ npm run check     # portão com os 9 itens medidos
   seed, SHA-256 do `timing.json` e md5 da trilha base. `npm run music` nunca
   reescreve esse arquivo; o item 8 gera duas vezes em pasta temporária, compara
   com o expected e manda rodar `music:bless` se o timing mudou.
-- `src/video/Tutorial.tsx` monta as 8 cenas com `Sequence` (os arquivos
+- `src/video/Tutorial.tsx` monta as 7 cenas com `Sequence` (os arquivos
   `Scene*.tsx` mantêm os nomes do roteiro antigo; o mapa está em `SCENES`) e áudio por cena;
   `src/video/timing.ts` lê `src/generated/timing.json`; `calculateMetadata` fixa
-  a duração total a partir do timing (5333 frames = 177,8 s).
+  a duração total a partir do timing (5115 frames = 170,5 s).
 - Legendas queimadas por padrão (prop `captions`, default `true`), com o texto
   original, 1–2 linhas e contraste AA. O `.srt` sai de `scripts/srt.mjs`.
 - Capítulos: `scripts/chapters.mjs` grava `out/chapters.txt`; o render injeta os
@@ -162,7 +162,7 @@ npm run check     # portão com os 9 itens medidos
 
 ## Regravar a voz
 
-1. Grave o áudio de uma cena inteira em `voice/recorded/cena-NN.wav` (NN = 01..08).
+1. Grave o áudio de uma cena inteira em `voice/recorded/cena-NN.wav` (NN = 01..07).
    Qualquer formato que o `ffmpeg` leia serve (WAV, AIFF, MP3, M4A); o script
    converte para 24 kHz mono PCM16.
 2. Rode `npm run voice`. A gravação vence o TTS daquela cena.

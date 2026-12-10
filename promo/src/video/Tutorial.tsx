@@ -10,15 +10,14 @@ import {Scene03} from '../scenes/Scene03';
 import {Scene05} from '../scenes/Scene05';
 import {Scene06} from '../scenes/Scene06';
 import {Scene07} from '../scenes/Scene07';
-import {Scene08} from '../scenes/Scene08';
 import {Scene10} from '../scenes/Scene10';
 
 export type TutorialProps = {
   captions?: boolean;
 };
 
-// Cena N do roteiro → componente. Os nomes dos arquivos são históricos (o roteiro antigo tinha 10 cenas).
-const SCENES = [Scene01, Scene02, Scene03, Scene05, Scene06, Scene07, Scene08, Scene10];
+// Cena N do roteiro → componente. Os nomes dos arquivos são históricos (o roteiro antigo tinha 10 cenas; hoje são 7).
+const SCENES = [Scene01, Scene02, Scene03, Scene05, Scene06, Scene07, Scene10];
 
 /** Fade curto dentro do padding declarado, sem mexer na duração da cena. */
 const SceneVeil: React.FC<{durationInFrames: number}> = ({durationInFrames}) => {

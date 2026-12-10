@@ -3,8 +3,8 @@
   "voice": "gemini-3.8-flash-tts/Sulafat",
   "sentencePauseSeconds": 0,
   "paddingSeconds": 1.0,
-  "totalDuration": 177.758,
-  "totalSentences": 36,
+  "totalDuration": 170.48,
+  "totalSentences": 34,
   "scenes": [
     {
       "number": 1,
@@ -74,42 +74,47 @@
       "title": "Ligue só o que a prova precisa",
       "audioFile": "voice/cena-03.wav",
       "source": "gemini",
-      "audioDuration": 35.162,
+      "audioDuration": 43.024,
       "paddingSeconds": 1.0,
       "leadPaddingSeconds": 0.5,
-      "duration": 36.162,
+      "duration": 44.024,
       "start": 36.464,
-      "end": 72.626,
+      "end": 80.488,
       "sentences": [
         {
           "text": "Cada opção resolve um problema de dia de prova.",
           "start": 36.964,
-          "end": 39.864
+          "end": 39.604
         },
         {
           "text": "A limpeza garante que ninguém ache arquivos da turma anterior, e só toca nas pastas que você listou.",
-          "start": 40.364,
-          "end": 46.844
+          "start": 40.084,
+          "end": 45.964
         },
         {
           "text": "As extensões tiram do VS Code os assistentes de IA e tudo o que você não autorizou.",
-          "start": 47.404,
-          "end": 53.564
+          "start": 46.684,
+          "end": 53.064
         },
         {
           "text": "O corte de internet deixa abertos só os sites que você liberar, como uma documentação.",
-          "start": 53.564,
-          "end": 59.204
+          "start": 53.064,
+          "end": 58.984
         },
         {
           "text": "O monitor, por padrão, não bloqueia: ele anota pendrives conectados e IAs locais abertas, e você fica com o registro.",
-          "start": 59.204,
-          "end": 67.304
+          "start": 58.984,
+          "end": 67.084
         },
         {
           "text": "E o resto fica desligado: numa prova de lógica, WAMP e banco nem entram.",
-          "start": 67.304,
-          "end": 72.077
+          "start": 67.084,
+          "end": 73.184
+        },
+        {
+          "text": "Cada mudança é salva na hora no settings.json do pendrive, e continua lá quando você abrir o Zelador de novo.",
+          "start": 73.184,
+          "end": 79.938
         }
       ]
     },
@@ -122,43 +127,43 @@
       "paddingSeconds": 1.0,
       "leadPaddingSeconds": 0.5,
       "duration": 28.67,
-      "start": 72.626,
-      "end": 101.296,
+      "start": 80.488,
+      "end": 109.158,
       "sentences": [
         {
           "text": "No laboratório, conecte o pendrive, abra o Zelador e clique em Preparar sessão.",
-          "start": 73.126,
-          "end": 79.166
+          "start": 80.988,
+          "end": 87.028
         },
         {
           "text": "Revise o resumo e confirme.",
-          "start": 79.766,
-          "end": 81.946
+          "start": 87.628,
+          "end": 89.808
         },
         {
           "text": "Primeiro, a máquina é limpa.",
-          "start": 82.566,
-          "end": 84.206
+          "start": 90.428,
+          "end": 92.068
         },
         {
           "text": "Depois o WAMP sobe e o banco da prova é importado.",
-          "start": 84.806,
-          "end": 88.306
+          "start": 92.668,
+          "end": 96.168
         },
         {
           "text": "A prova é copiada para a pasta do aluno.",
-          "start": 88.906,
-          "end": 90.587
+          "start": 96.768,
+          "end": 98.448
         },
         {
           "text": "E o VS Code abre direto na pasta da prova, com o monitor já rodando.",
-          "start": 90.587,
-          "end": 95.506
+          "start": 98.448,
+          "end": 103.368
         },
         {
           "text": "Quando o terminal fecha sozinho, ejete o pendrive e vá para a próxima máquina.",
-          "start": 96.206,
-          "end": 100.746
+          "start": 104.068,
+          "end": 108.608
         }
       ]
     },
@@ -167,32 +172,32 @@
       "title": "Durante a prova",
       "audioFile": "voice/cena-05.wav",
       "source": "gemini",
-      "audioDuration": 23.43,
+      "audioDuration": 18.002,
       "paddingSeconds": 1.0,
       "leadPaddingSeconds": 0.5,
-      "duration": 24.43,
-      "start": 101.296,
-      "end": 125.726,
+      "duration": 19.002,
+      "start": 109.158,
+      "end": 128.16,
       "sentences": [
         {
           "text": "Durante a prova, o monitor roda escondido, em segundo plano.",
-          "start": 101.796,
-          "end": 105.616
+          "start": 109.658,
+          "end": 113.398
         },
         {
           "text": "Cada evento entra num relatório com data e hora.",
-          "start": 106.176,
-          "end": 109.617
+          "start": 113.978,
+          "end": 116.778
         },
         {
-          "text": "Com o corte ligado, qualquer site fora da lista aparece bloqueado no navegador.",
-          "start": 110.197,
-          "end": 115.617
+          "text": "Com o corte ligado, o navegador simplesmente fica sem internet; só abrem o localhost e os sites da sua lista.",
+          "start": 117.338,
+          "end": 124.678
         },
         {
-          "text": "Um limite honesto: o corte vale para o usuário logado e para programas que respeitam o proxy; isolamento total, só pela rede.",
-          "start": 116.416,
-          "end": 125.176
+          "text": "Isso vale para o usuário do Windows que está logado.",
+          "start": 125.238,
+          "end": 127.61
         }
       ]
     },
@@ -205,96 +210,67 @@
       "paddingSeconds": 1.0,
       "leadPaddingSeconds": 0.5,
       "duration": 25.38,
-      "start": 125.726,
-      "end": 151.106,
+      "start": 128.16,
+      "end": 153.54,
       "sentences": [
         {
           "text": "No fim, abra o Zelador no computador do aluno e escolha Encerrar sessão.",
-          "start": 126.226,
-          "end": 131.566
+          "start": 128.66,
+          "end": 134.0
         },
         {
           "text": "Confirme, e o resto é automático.",
-          "start": 132.126,
-          "end": 134.426
+          "start": 134.56,
+          "end": 136.86
         },
         {
           "text": "A internet volta ao normal.",
-          "start": 134.966,
-          "end": 136.406
+          "start": 137.4,
+          "end": 138.84
         },
         {
           "text": "O projeto do aluno vai para o seu pendrive, com o relatório do monitor; se a pasta já existir, ele cria outra, numerada, sem misturar entregas.",
-          "start": 136.926,
-          "end": 145.966
+          "start": 139.36,
+          "end": 148.4
         },
         {
           "text": "O monitor é encerrado.",
-          "start": 146.446,
-          "end": 147.587
+          "start": 148.88,
+          "end": 150.02
         },
         {
           "text": "E a máquina fica limpa para a próxima turma.",
-          "start": 147.587,
-          "end": 150.587
+          "start": 150.02,
+          "end": 153.02
         }
       ]
     },
     {
       "number": 7,
-      "title": "Primeiro uso do WAMP",
+      "title": "Pronto para a prova",
       "audioFile": "voice/cena-07.wav",
       "source": "gemini",
-      "audioDuration": 12.622,
+      "audioDuration": 15.94,
       "paddingSeconds": 1.0,
       "leadPaddingSeconds": 0.5,
-      "duration": 13.622,
-      "start": 151.106,
-      "end": 164.729,
+      "duration": 16.94,
+      "start": 153.54,
+      "end": 170.48,
       "sentences": [
         {
-          "text": "Uma dica para a primeira vez em cada computador.",
-          "start": 151.606,
-          "end": 154.386
-        },
-        {
-          "text": "Para abrir o WAMP como administrador, o Windows pede a senha uma única vez.",
-          "start": 154.906,
-          "end": 159.766
-        },
-        {
-          "text": "Depois ela fica salva, e as próximas sessões seguem direto.",
-          "start": 160.266,
-          "end": 164.179
-        }
-      ]
-    },
-    {
-      "number": 8,
-      "title": "Pronto para a prova",
-      "audioFile": "voice/cena-08.wav",
-      "source": "gemini",
-      "audioDuration": 12.029,
-      "paddingSeconds": 1.0,
-      "leadPaddingSeconds": 0.5,
-      "duration": 13.029,
-      "start": 164.729,
-      "end": 177.758,
-      "sentences": [
-        {
-          "text": "Configure uma vez: as escolhas ficam salvas no pendrive e valem para todas as máquinas.",
-          "start": 165.229,
-          "end": 172.449
+          "text": "Quando houver internet, o próprio Zelador avisa que saiu uma versão nova e se atualiza no pendrive, sem perder suas configurações.",
+          "start": 154.04,
+          "end": 164.66
         },
         {
           "text": "Baixe o Zelador em github.com/werlang/zelador.",
-          "start": 172.449,
-          "end": 175.509
+          "start": 164.66,
+          "end": 168.76
         },
         {
           "text": "Boa prova!",
-          "start": 175.509,
-          "end": 177.208
+          "start": 169.28,
+          "end": 169.93
         }
       ]
     }
