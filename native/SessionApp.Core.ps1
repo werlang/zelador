@@ -5,6 +5,7 @@ $script:ProjectRoot = Split-Path -Parent $script:NativeRoot
 $script:UiSettings = @(
   [pscustomobject]@{ Key='cleanup'; Kind='boolean'; Default=$true; Group='machine'; Env=$SettingDefinitions['cleanup'].Env; Label='Limpar o computador' },
   [pscustomobject]@{ Key='syncExtensions'; Kind='boolean'; Default=$true; Group='machine'; Env=$SettingDefinitions['syncExtensions'].Env; Label='Sincronizar extensões do VS Code' },
+  [pscustomobject]@{ Key='blockInternet'; Kind='boolean'; Default=$false; Group='machine'; Env=$SettingDefinitions['blockInternet'].Env; Label='Cortar internet (whitelist)' },
   [pscustomobject]@{ Key='workFolder'; Kind='string'; Default=''; Group='machine'; Env=$SettingDefinitions['workFolder'].Env; Label='Pasta de trabalho do aluno' },
   [pscustomobject]@{ Key='sourceFolder'; Kind='string'; Default=''; Group='project'; Env=$SettingDefinitions['sourceFolder'].Env; Label='Pasta de origem da prova' },
   [pscustomobject]@{ Key='removeMacosJunk'; Kind='boolean'; Default=$true; Group='project'; Env=$SettingDefinitions['removeMacosJunk'].Env; Label='Remover metadados do macOS' },
@@ -491,6 +492,7 @@ function Get-SessionImpact {
     $items.Add([pscustomobject]@{ Severity='info'; Text=$(if ($Values['startWamp'] -eq $true) { 'O WAMP será iniciado e o console aguarda o MySQL.' } else { 'O WAMP não será iniciado; o MySQL precisa estar ligado para importar ou remover bancos.' }) })
     $items.Add([pscustomobject]@{ Severity='info'; Text=$(if ($Values['importDb'] -eq $true) { if ($dbFile) { "O banco '$dbFile' será importado." } else { 'O único .sql encontrado será importado.' } } else { 'Nenhum banco será importado.' }) })
     $items.Add([pscustomobject]@{ Severity=$(if ($Values['syncExtensions'] -eq $true) { 'warning' } else { 'info' }); Text=$(if ($Values['syncExtensions'] -eq $true) { 'As extensões do VS Code serão sincronizadas com extensions.txt: as que não estão na lista serão desinstaladas e as que faltam serão instaladas.' } else { 'As extensões do VS Code não serão alteradas.' }) })
+    if ($Values['blockInternet'] -eq $true) { $items.Add([pscustomobject]@{ Severity='warning'; Text='A internet do usuário do Windows logado será cortada: só o localhost (WAMP) e os hosts de allowed-hosts.txt passam nos programas que obedecem proxy/políticas de navegador. Vale só para o perfil logado e não bloqueia apps que ignoram proxy nem o celular do aluno. O corte é aplicado perto do fim da preparação, depois da sincronização de extensões.' }) }
     if ($copy) { $items.Add([pscustomobject]@{ Severity='info'; Text="Apenas a pasta de origem da prova escolhida será copiada para $work." }) }
     else { $items.Add([pscustomobject]@{ Severity='info'; Text="A prova não será copiada para $work." }) }
     if ($Values['openInVscode'] -eq $true) {
@@ -521,6 +523,7 @@ function Get-SessionImpact {
       if ($cleanup -and -not $destination) { $items.Add([pscustomobject]@{ Severity='warning'; Text="O console perguntará a pasta de resultados; escolha fora de $work e das pastas listadas em cleanup-folders.txt." }) }
     } else { $items.Add([pscustomobject]@{ Severity='warning'; Text="O projeto em $work não será copiado de volta para o pendrive." }) }
     if ($noCopyAndCleanup) { $items.Add([pscustomobject]@{ Severity='danger'; Text="O projeto em $work pode ser apagado pela limpeza sem cópia (se a pasta estiver em cleanup-folders.txt). Esta ação não pode ser desfeita." }) }
+    if ($Values['blockInternet'] -eq $true) { $items.Add([pscustomobject]@{ Severity='info'; Text='O corte de internet da whitelist será removido no encerramento, restaurando as configurações anteriores do perfil logado.' }) }
     if ($cleanup) {
       $items.Add([pscustomobject]@{ Severity='warning'; Text="A limpeza apaga SOMENTE as pastas listadas em cleanup-folders.txt (incluindo WAMP, pastas públicas e perfil do usuário, se estiverem no arquivo), remove os bancos dos projetos em $work e esvazia a lixeira." })
     } else { $items.Add([pscustomobject]@{ Severity='info'; Text='A limpeza do computador não será executada.' }) }
@@ -549,6 +552,157 @@ function Get-SessionBehaviorSignature {
 function Get-SessionSettingsPath {
   param([string]$ProjectRoot)
   Join-Path (Join-Path $ProjectRoot 'config') 'settings.json'
+}
+# --- Internet whitelist: pure parsing/generation for the per-user PAC + browser policies ---
+# Applied by bin\InternetWhitelist.ps1 to HKCU only (no admin). Entries are hosts or URLs;
+# the PAC layer matches by host, the Chrome/Edge URLAllowlist layer keeps the full pattern.
+function Get-InternetWhitelistPath {
+  param([string]$ProjectRoot)
+  Join-Path (Join-Path $ProjectRoot 'config') 'allowed-hosts.txt'
+}
+function Get-InternetWhitelistTemplate {
+  $lines = @(
+    '# Hosts liberados quando "Cortar internet" está ligado.',
+    '# Um host ou URL por linha. Linhas vazias ou iniciadas com # são comentários.',
+    '# O localhost do WAMP é sempre liberado.',
+    '# Exemplos (descomente para usar):',
+    '# exemplo.com',
+    '# sub.exemplo.br',
+    '# https://www.exemplo.com/pagina',
+    '# Um host puro libera também os subdomínios. "*.exemplo.com" libera só subdomínios',
+    '# e ".exato.exemplo.com" libera só o host exato.'
+  )
+  (($lines -join "`r`n") + "`r`n")
+}
+function Ensure-InternetWhitelistFile {
+  param([string]$ProjectRoot)
+  $configDir = Join-Path $ProjectRoot 'config'
+  if (-not [IO.Directory]::Exists($configDir)) { [IO.Directory]::CreateDirectory($configDir) | Out-Null }
+  $path = Get-InternetWhitelistPath $ProjectRoot
+  if ([IO.File]::Exists($path)) {
+    return [pscustomobject]@{ Path=$path; Created=$false }
+  }
+  [IO.File]::WriteAllText($path, (Get-InternetWhitelistTemplate), [System.Text.UTF8Encoding]::new($false))
+  [pscustomobject]@{ Path=$path; Created=$true }
+}
+function ConvertTo-InternetWhitelistEntry {
+  param([string]$Line)
+  if ($null -eq $Line) { return $null }
+  $text = $Line.Trim()
+  if (-not $text -or $text.StartsWith('#')) { return $null }
+  # Entries end up inside a PAC script and registry values: keep them free of quotes,
+  # whitespace and shell/PAC metacharacters.
+  if ($text -match '\s|"|''|`|\$|;|<|>|\(|\)|\||%') { return $null }
+  $browserPattern = $text.ToLowerInvariant()
+  $matchType = 'Suffix'
+  $hostText = $browserPattern
+  if ($text -match '^[A-Za-z][A-Za-z0-9+.-]*://') {
+    try { $uri = [Uri]$text } catch { return $null }
+    if (-not $uri.Host -or $uri.UserInfo) { return $null }
+    $hostText = $uri.Host.ToLowerInvariant()
+    # A bare URL (no real path) becomes a host pattern; a path stays in the browser pattern.
+    if ($uri.AbsolutePath -and $uri.AbsolutePath -ne '/') {
+      $browserPattern = $uri.Scheme.ToLowerInvariant() + '://' + $uri.Authority.ToLowerInvariant() + $uri.AbsolutePath.ToLowerInvariant()
+    } else {
+      $browserPattern = $hostText
+    }
+  } else {
+    $slashIndex = $browserPattern.IndexOf('/')
+    $hostPart = if ($slashIndex -ge 0) { $browserPattern.Substring(0, $slashIndex) } else { $browserPattern }
+    if ($hostPart.StartsWith('[')) {
+      $endIndex = $hostPart.IndexOf(']')
+      if ($endIndex -lt 0) { return $null }
+      $hostText = $hostPart.Substring(0, $endIndex + 1)
+      $matchType = 'Exact'
+    } else {
+      $colonIndex = $hostPart.IndexOf(':')
+      if ($colonIndex -ge 0) { $hostPart = $hostPart.Substring(0, $colonIndex) }
+      $hostText = $hostPart
+    }
+    if ($matchType -ne 'Exact') {
+      if ($hostText.StartsWith('*.')) { $matchType = 'Subdomain'; $hostText = $hostText.Substring(2) }
+      elseif ($hostText.StartsWith('.')) { $matchType = 'Exact'; $hostText = $hostText.Substring(1) }
+    }
+  }
+  $isIpv6Host = $hostText.Contains(':') -and $hostText -match '^\[?[0-9a-f:%]+\]?$'
+  if ($isIpv6Host) {
+    $matchType = 'Exact'
+    $hostText = $hostText.Trim([char[]]'[]')
+  } elseif ($hostText.Length -gt 253 -or $hostText -notmatch '^[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?(?:\.[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?)*$') {
+    return $null
+  }
+  [pscustomobject]@{ SourceLine=$text; Host=$hostText; MatchType=$matchType; BrowserPattern=$browserPattern }
+}
+function Read-InternetWhitelist {
+  param([string]$Path)
+  $entries = New-Object System.Collections.Generic.List[object]
+  $invalidLines = New-Object System.Collections.Generic.List[object]
+  $seen = @{}
+  if ($Path -and [IO.File]::Exists($Path)) {
+    $lines = [IO.File]::ReadAllLines($Path, [System.Text.Encoding]::UTF8)
+    for ($i = 0; $i -lt $lines.Length; $i++) {
+      $trimmed = ([string]$lines[$i]).Trim()
+      if (-not $trimmed -or $trimmed.StartsWith('#')) { continue }
+      $entry = ConvertTo-InternetWhitelistEntry $trimmed
+      if (-not $entry) {
+        $invalidLines.Add([pscustomobject]@{ LineNumber=($i + 1); Text=$trimmed })
+        continue
+      }
+      $key = $entry.MatchType + '|' + $entry.Host + '|' + $entry.BrowserPattern
+      if (-not $seen.ContainsKey($key)) {
+        $seen[$key] = $true
+        $entries.Add($entry)
+      }
+    }
+  }
+  [pscustomobject]@{ Path=$Path; Entries=$entries.ToArray(); InvalidLines=$invalidLines.ToArray() }
+}
+function ConvertTo-JavaScriptStringArray {
+  param([string[]]$Values)
+  $parts = @()
+  foreach ($value in @($Values | Where-Object { $null -ne $_ })) { $parts += ConvertTo-Json -InputObject ([string]$value) -Compress }
+  '[' + ($parts -join ',') + ']'
+}
+function New-InternetWhitelistPacScript {
+  param([object[]]$Entries)
+  $suffixes = New-Object System.Collections.Generic.List[string]
+  $subdomains = New-Object System.Collections.Generic.List[string]
+  $exacts = New-Object System.Collections.Generic.List[string]
+  foreach ($entry in @($Entries | Where-Object { $null -ne $_ })) {
+    $hostText = ([string]$entry.Host).ToLowerInvariant()
+    $isLiteral = $hostText -eq 'localhost' -or $hostText -match '^\d{1,3}(\.\d{1,3}){3}$' -or $hostText.Contains(':')
+    if ($isLiteral -or $entry.MatchType -eq 'Exact') {
+      if (-not $exacts.Contains($hostText)) { $exacts.Add($hostText) }
+    } elseif ($entry.MatchType -eq 'Subdomain') {
+      if (-not $subdomains.Contains($hostText)) { $subdomains.Add($hostText) }
+    } elseif (-not $suffixes.Contains($hostText)) {
+      $suffixes.Add($hostText)
+    }
+  }
+  $lines = @(
+    'function FindProxyForURL(url, host) {',
+    '  host = host.toLowerCase();',
+    '  if (host === "localhost" || host === "127.0.0.1" || host === "::1") { return "DIRECT"; }',
+    ('  var suffixes = ' + (ConvertTo-JavaScriptStringArray @($suffixes)) + ';'),
+    ('  var subdomains = ' + (ConvertTo-JavaScriptStringArray @($subdomains)) + ';'),
+    ('  var exacts = ' + (ConvertTo-JavaScriptStringArray @($exacts)) + ';'),
+    '  for (var i = 0; i < suffixes.length; i++) { if (host === suffixes[i] || dnsDomainIs(host, "." + suffixes[i])) { return "DIRECT"; } }',
+    '  for (var i = 0; i < subdomains.length; i++) { if (dnsDomainIs(host, "." + subdomains[i])) { return "DIRECT"; } }',
+    '  for (var i = 0; i < exacts.length; i++) { if (host === exacts[i]) { return "DIRECT"; } }',
+    '  return "PROXY 127.0.0.1:9";',
+    '}'
+  )
+  ($lines -join "`n") + "`n"
+}
+function Get-InternetWhitelistBrowserPatterns {
+  param([object[]]$Entries)
+  $patterns = New-Object System.Collections.Generic.List[string]
+  foreach ($pattern in @('localhost', '127.0.0.1', '[::1]')) { $patterns.Add($pattern) }
+  foreach ($entry in @($Entries | Where-Object { $null -ne $_ })) {
+    $pattern = ([string]$entry.BrowserPattern).ToLowerInvariant()
+    if ($pattern -and -not $patterns.Contains($pattern)) { $patterns.Add($pattern) }
+  }
+  $patterns.ToArray()
 }
 function Save-SessionSettings {
   param([string]$ProjectRoot, $Values, [string]$ExpectedRevision, [scriptblock]$ReplaceFile = $null)

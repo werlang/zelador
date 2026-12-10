@@ -23,6 +23,7 @@ $SettingDefinitions = @{
     version              = @{ Env = 'ZELADOR_VERSION';        Type = 'string' }
     cleanup              = @{ Env = 'CFG_CLEANUP';            Type = 'bool' }
     syncExtensions       = @{ Env = 'CFG_SYNC_EXTENSIONS';    Type = 'bool' }
+    blockInternet        = @{ Env = 'CFG_BLOCK_INTERNET';     Type = 'bool' }
     workFolder           = @{ Env = 'WORK_FOLDER';            Type = 'string' }
     sourceFolder         = @{ Env = 'SOURCE_FOLDER';          Type = 'string' }
     removeMacosJunk      = @{ Env = 'CFG_REMOVE_MACOS_JUNK';  Type = 'bool' }

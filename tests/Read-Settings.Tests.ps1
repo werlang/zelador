@@ -14,12 +14,14 @@ $r = ConvertFrom-SettingsJson @'
 {
   "cleanup": false, "syncExtensions": false, "workFolder": "D:\\provas", "sourceFolder": "prova-01", "removeMacosJunk": true,
   "startWamp": false, "importDb": true, "dbFile": "banco.sql", "copyProject": false,
-  "monitorProcesses": true, "monitorExternalDrive": false,
+  "monitorProcesses": true, "killMonitoredProcesses": false, "monitorExternalDrive": false, "blockInternet": true,
   "openInVscode": false, "copyProjectBack": true, "destinationFolder": "resultados"
 }
 '@
 Assert-True ($r.Errors.Count -eq 0 -and $r.Warnings.Count -eq 0) 'a complete valid file has no errors or warnings'
-Assert-True ($r.Variables.Count -eq 14) 'all 14 settings are translated'
+Assert-True ($r.Variables.Count -eq 16) 'all 16 settings are translated'
+Assert-True ($r.Variables['CFG_BLOCK_INTERNET'] -eq '1') 'blockInternet true becomes 1'
+Assert-True ($r.Variables['CFG_KILL_MONITORED_PROCESSES'] -eq '0') 'killMonitoredProcesses maps to its variable'
 Assert-True ($r.Variables['CFG_CLEANUP'] -eq '0') 'cleanup false becomes 0'
 Assert-True ($r.Variables['CFG_REMOVE_MACOS_JUNK'] -eq '1') 'removeMacosJunk true becomes 1'
 Assert-True ($r.Variables['WAMP_AUTOSTART'] -eq '0') 'startWamp maps to WAMP_AUTOSTART'

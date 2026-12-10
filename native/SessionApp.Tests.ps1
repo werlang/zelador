@@ -38,10 +38,11 @@ function Get-Residue {
 
 # --- definitions and defaults ---
 $keys = @($script:UiSettings | ForEach-Object { $_.Key })
-Assert-Equal $keys.Count 14 'all 14 settings covered'
+Assert-Equal $keys.Count 16 'all 16 settings covered'
 Assert-True (@($keys | Where-Object { -not $SettingDefinitions.ContainsKey($_) }).Count -eq 0) 'settings match reader definitions'
 $defaults = Get-SessionDefaults
 Assert-True ($defaults['cleanup'] -eq $true -and $defaults['destinationFolder'] -eq '') 'missing means documented defaults'
+Assert-True ($defaults['blockInternet'] -eq $false -and $defaults['killMonitoredProcesses'] -eq $false) 'opt-in booleans default to false'
 
 # --- strict JSON lexical validation ---
 $badCases = @(
@@ -208,7 +209,7 @@ try {
 # --- environment canonicalization ---
 $base = @{
     PATH='C:\Windows;C:\Windows\System32\WindowsPowerShell\v1.0'
-    WAMP_WWW='X:\ambient'; WORK_FOLDER='X:\ambient2'; SOURCE_FOLDER='ambient'; DB_FILE='stale.sql'; CFG_CLEANUP='0'; WAMP_AUTOSTART='0'
+    WAMP_WWW='X:\ambient'; WORK_FOLDER='X:\ambient2'; SOURCE_FOLDER='ambient'; DB_FILE='stale.sql'; CFG_CLEANUP='0'; WAMP_AUTOSTART='0'; CFG_BLOCK_INTERNET='1'
     USER_PROFILE_ROOT='C:\Users\x'; DOC_PATH='D:\x'; DOCS_PATH='D:\x'; ALUNO_PROFILE='C:\Users\aluno'; EXTENSION_LIST='x.txt'; CLEANUP_FOLDER_LIST='y.txt'
     MYSQL_PASS='keep'
 }
@@ -222,6 +223,7 @@ $values['dbFile'] = 'banco.sql'
 $values['destinationFolder'] = 'resultados'
 $env = Get-SessionChildEnvironment -Values $values -BaseEnvironment $base -PowerShellDirectory 'C:\Windows\System32\WindowsPowerShell\v1.0'
 Assert-Equal $env['CFG_CLEANUP'] '0' 'confirmed cleanup false preseeded'
+Assert-Equal $env['CFG_BLOCK_INTERNET'] '0' 'confirmed blockInternet false preseeded over ambient'
 Assert-Equal $env['WAMP_AUTOSTART'] '0' 'confirmed startWamp false preseeded'
 Assert-Equal $env['CFG_COPY_PROJECT'] '0' 'confirmed copy false preseeded'
 Assert-Equal $env['WORK_FOLDER'] 'E:\provas' 'confirmed work folder canonicalized'
@@ -266,6 +268,12 @@ Assert-True (@($impact.Items | Where-Object { $_.Text -like 'As extens*VS Code n
 $values['syncExtensions'] = $true
 $impact = Get-SessionImpact 'finish' $values
 Assert-True (@($impact.Items | Where-Object { $_.Text -like '*extensions.txt*' }).Count -gt 0) 'extension sync on is disclosed when finishing'
+$values['blockInternet'] = $true
+$impact = Get-SessionImpact 'setup' $values
+Assert-True (@($impact.Items | Where-Object { $_.Text -like '*allowed-hosts.txt*' }).Count -gt 0) 'internet cut on is disclosed with the whitelist file'
+$values['blockInternet'] = $false
+$impact = Get-SessionImpact 'setup' $values
+Assert-True (@($impact.Items | Where-Object { $_.Text -like '*allowed-hosts.txt*' }).Count -eq 0) 'internet cut off carries no whitelist disclosure'
 
 # --- confirmed snapshot ---
 $values = Get-SessionDefaults
@@ -298,6 +306,35 @@ try {
     $evidence = New-SessionCaptureEvidence -FixtureRoot $root -CaptureBase $basePath
     Assert-Equal $evidence.SavedSourceFolder 'captura-fixture' 'capture edit saved to fixture'
     Assert-True (Test-Path -LiteralPath ($basePath + '.json')) 'capture JSON evidence written'
+} finally { Remove-Fixture $root }
+
+# --- internet whitelist parsing/PAC (pure logic, no registry access) ---
+$root = New-Fixture
+try {
+    $cfg = Join-Path $root 'config'; [IO.Directory]::CreateDirectory($cfg) | Out-Null
+    $whitelistPath = Get-InternetWhitelistPath $root
+    [IO.File]::WriteAllText($whitelistPath, "# comentário`r`n`r`nexample.com`r`n*.Escola.BR`r`n.exato.com`r`nhttps://www.Pagina.com/Matricula?x=1`r`nEXAMPLE.com`r`nbad host`r`n*`r`n", [System.Text.UTF8Encoding]::new($false))
+    $whitelist = Read-InternetWhitelist $whitelistPath
+    Assert-Equal @($whitelist.Entries).Count 4 'comments, blanks and duplicates are dropped'
+    Assert-Equal @($whitelist.InvalidLines).Count 2 'invalid lines are reported, not fatal'
+    Assert-True ((@($whitelist.Entries | ForEach-Object { $_.Host }) -join ',') -eq 'example.com,escola.br,exato.com,www.pagina.com') 'hosts are normalized from wildcard, exact and URL entries'
+    $pac = New-InternetWhitelistPacScript @($whitelist.Entries)
+    Assert-True ($pac.Contains('host === "localhost"')) 'PAC always allows localhost'
+    Assert-True ($pac.Contains('"example.com"') -and $pac.Contains('dnsDomainIs(host, "." + suffixes[i])')) 'PAC suffix entry allows subdomains'
+    Assert-True ($pac.Contains('"escola.br"') -and $pac.Contains('dnsDomainIs(host, "." + subdomains[i])')) 'PAC wildcard entry requires a subdomain'
+    Assert-True ($pac.Contains('"exato.com"') -and $pac.Contains('host === exacts[i]')) 'PAC exact entry matches only the host'
+    Assert-True ($pac.Contains('return "PROXY 127.0.0.1:9"')) 'PAC sends everything else to a dead proxy'
+    $patterns = @(Get-InternetWhitelistBrowserPatterns @($whitelist.Entries))
+    Assert-True ($patterns[0] -eq 'localhost' -and $patterns -contains 'https://www.pagina.com/matricula') 'browser patterns keep implicit localhost and URL paths'
+} finally { Remove-Fixture $root }
+
+$root = New-Fixture
+try {
+    $created = Ensure-InternetWhitelistFile $root
+    Assert-True ($created.Created -and [IO.File]::Exists($created.Path)) 'missing whitelist file is created with the template'
+    [IO.File]::WriteAllText($created.Path, "custom.example`r`n", [System.Text.UTF8Encoding]::new($false))
+    $again = Ensure-InternetWhitelistFile $root
+    Assert-True (-not $again.Created -and [IO.File]::ReadAllText($again.Path).Contains('custom.example')) 'existing whitelist file is never overwritten'
 } finally { Remove-Fixture $root }
 
 # --- controller source invariants (no runtime C# and no absent-file lockout) ---

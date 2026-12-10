@@ -2,6 +2,7 @@
   "version": "0.2.4",
   "cleanup": true,
   "syncExtensions": true,
+  "blockInternet": false,
   "workFolder": "C:\\wamp64\\www",
   "sourceFolder": "prova-php-01",
   "removeMacosJunk": true,
