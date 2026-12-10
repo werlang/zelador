@@ -431,6 +431,29 @@
       </Border>
 
       <Border Style="{StaticResource SettingCard}">
+       <StackPanel>
+        <Grid>
+         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+         <StackPanel>
+          <TextBlock Text="Cortar internet (whitelist)" Style="{StaticResource CardTitle}"/>
+          <TextBlock Text="Para o usuário do Windows logado, sem pedir admin: navegadores e outros programas que obedecem às configurações de proxy/política passam a acessar só o localhost (WAMP) e os hosts do allowed-hosts.txt. Programas que ignoram proxy e o celular do aluno não são bloqueados." Style="{StaticResource CardHint}"/>
+         </StackPanel>
+         <CheckBox x:Name="blockInternetCheck" Grid.Column="1" Style="{StaticResource SwitchToggle}" AutomationProperties.Name="Cortar internet (whitelist)"/>
+        </Grid>
+        <Border x:Name="internetWhitelistDetail" Style="{StaticResource Detail}">
+         <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <StackPanel VerticalAlignment="Center">
+           <TextBlock Text="Hosts permitidos" Style="{StaticResource DetailLabel}"/>
+           <TextBlock Text="Um host ou URL por linha em allowed-hosts.txt. Vazio: só o localhost." Style="{StaticResource CardHint}"/>
+          </StackPanel>
+          <Button x:Name="openAllowedHostsButton" Grid.Column="1" Style="{StaticResource QuietButton}" Content="Abrir allowed-hosts.txt" Margin="12,0,0,0"/>
+         </Grid>
+        </Border>
+       </StackPanel>
+      </Border>
+
+      <Border Style="{StaticResource SettingCard}">
        <Grid>
         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
         <StackPanel>

@@ -103,6 +103,7 @@ function Hide-Banner {
 $script:Dependents = @(
   @{ Detail='cleanupFoldersDetail'; Needs=@('cleanup') }
   @{ Detail='extensionsDetail'; Needs=@('syncExtensions') }
+  @{ Detail='internetWhitelistDetail'; Needs=@('blockInternet') }
   @{ Detail='workFolderDetail'; Needs=@('cleanup','copyProject','copyProjectBack') }
   @{ Detail='sourceFolderDetail'; Needs=@('removeMacosJunk','importDb','copyProject','copyProjectBack') }
   @{ Detail='dbFileDetail'; Needs=@('importDb') }
@@ -122,6 +123,12 @@ function Open-ListFile {
   param([string]$Name)
   $configDir = Join-Path $script:AppRoot 'config'
   $path = Join-Path $configDir $Name
+  if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+    # The whitelist ships with the app, but recreate the commented template if a copy is missing.
+    if ($Name -eq 'allowed-hosts.txt') {
+      try { Ensure-InternetWhitelistFile $script:AppRoot | Out-Null } catch { Set-Banner 'error' 'Não foi possível criar o arquivo' $_.Exception.Message; return }
+    }
+  }
   if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
     Set-Banner 'warning' 'Arquivo não encontrado' "$Name não está em $configDir."
     return
@@ -673,7 +680,7 @@ function Wire-UI {
   }) | Out-Null
   $script:NoticeRetry.Add_Click({ Save-Settings | Out-Null }) | Out-Null
   $script:StartButton.Add_Click({ Start-Workflow }) | Out-Null
-  foreach ($entry in @(@('openCleanupFoldersButton', 'cleanup-folders.txt'), @('openExtensionsButton', 'extensions.txt'), @('openProcessesButton', 'monitored-processes.txt'))) {
+  foreach ($entry in @(@('openCleanupFoldersButton', 'cleanup-folders.txt'), @('openExtensionsButton', 'extensions.txt'), @('openProcessesButton', 'monitored-processes.txt'), @('openAllowedHostsButton', 'allowed-hosts.txt'))) {
     $file = $entry[1]
     (Get-Control $entry[0]).Add_Click({ Open-ListFile $file }.GetNewClosure()) | Out-Null
   }
@@ -912,7 +919,7 @@ function New-MainWindow {
     removeMacosJunk = 'removeMacosJunkCheck'; startWamp = 'startWampCheck'; importDb = 'importDbCheck'
     dbFile = 'dbFileBox'; copyProject = 'copyProjectCheck'; monitorProcesses = 'monitorProcessesCheck'
     killMonitoredProcesses = 'killMonitoredProcessesCheck'
-    syncExtensions = 'syncExtensionsCheck'; monitorExternalDrive = 'monitorExternalDriveCheck'
+    syncExtensions = 'syncExtensionsCheck'; blockInternet = 'blockInternetCheck'; monitorExternalDrive = 'monitorExternalDriveCheck'
     openInVscode = 'openInVscodeCheck'; copyProjectBack = 'copyProjectBackCheck'; destinationFolder = 'destinationFolderBox'
   }
   foreach ($key in $map.Keys) { $script:KeyControls[$key] = Get-Control $map[$key] }
