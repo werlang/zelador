@@ -1,0 +1,7 @@
+# Bateria de vozes TTS locais (promo/voice/bench/run_bench.py)
+# Python 3.11 (use /opt/homebrew/bin/python3.11 para criar o promo/.venv)
+kokoro==0.9.4
+piper-tts==1.9.0
+faster-whisper==1.2.1
+soundfile==0.14.0
+numpy==2.4.6
