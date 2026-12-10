@@ -138,6 +138,25 @@ if defined COPY_ALL (
     set "DEST=%DISK%\%DEST_NAME%\%PROJECT%"
 )
 
+REM If the destination folder already exists, copy to a numbered folder (name2, name3, ...) instead of merging into it
+set "DEST_BASE=%PROJECT%"
+set "DEST_PARENT=%DISK%\%DEST_NAME%"
+if defined COPY_ALL (
+    set "DEST_BASE=%DEST_NAME%"
+    set "DEST_PARENT=%DISK%"
+)
+if not exist "!DEST!" goto :dest_ready
+echo WARNING: "!DEST!" already exists. Copying to a numbered folder instead of merging.
+set "DEST_N=2"
+:find_free_dest
+set "DEST=!DEST_PARENT!\!DEST_BASE!!DEST_N!"
+if exist "!DEST!" (
+    set /a DEST_N+=1
+    goto :find_free_dest
+)
+echo Using numbered destination: "!DEST!"
+:dest_ready
+
 REM Step 3: Copy (robocopy exit codes below 8 mean success)
 echo.
 echo Copying "!COPY_SRC!" to "!DEST!"...
