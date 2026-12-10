@@ -485,7 +485,7 @@
         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="260"/></Grid.ColumnDefinitions>
         <StackPanel VerticalAlignment="Center">
          <TextBlock Text="Pasta de origem da prova" Style="{StaticResource CardTitle}"/>
-         <TextBlock Text="Origem dos arquivos da prova, em caminho relativo à raiz do Zelador (ex.: public). Ativa se alguma opção da prova estiver ligada." Style="{StaticResource CardHint}"/>
+         <TextBlock Text="Nome da pasta da prova na raiz do pendrive (ex.: public), sem \ ou /. Ativa se alguma opção da prova estiver ligada." Style="{StaticResource CardHint}"/>
         </StackPanel>
         <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0">
          <TextBox x:Name="sourceFolderBox" Style="{StaticResource FieldBox}" Tag="Relativo à raiz do pendrive (vazio: pergunta)" AutomationProperties.Name="Pasta de origem da prova"/>
