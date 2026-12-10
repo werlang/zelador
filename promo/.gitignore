@@ -18,3 +18,6 @@ dist/
 # Caches de download (modelos)
 .cache/
 .DS_Store
+
+# Cache das respostas do Gemini TTS
+voice/cache/

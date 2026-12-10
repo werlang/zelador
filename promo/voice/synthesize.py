@@ -1,15 +1,22 @@
 #!/usr/bin/env python3
 """
-Sintetiza a narração do vídeo com Kokoro pf_dora, uma frase por vez, e grava:
+Sintetiza a narração do vídeo com Gemini 3.8 Flash TTS (uma chamada por cena) e grava:
 
   public/voice/cena-NN.wav      áudio da cena (24 kHz, mono, PCM16)
   out/timing.json               tempos globais de cena e de frase
   src/generated/timing.json     cópia importada pelo Remotion
 
 Regras:
-- O texto falado vem de script/out/cena-NN.falado.txt (dicionário aplicado).
+- O texto enviado ao TTS é o original da cena (script/out/cena-NN.txt) com o
+  dicionário curto de script/pronuncia-gemini.json; o dicionário do Kokoro
+  (script/pronuncia.json) não é usado aqui, porque o Gemini já pronuncia bem
+  siglas e nomes em inglês.
+- Precisa de GEMINI_API_KEY no ambiente. As respostas ficam em cache em
+  voice/cache/<sha256>.wav (chave = modelo + voz + estilo + texto), então
+  regenerar sem mudar o roteiro não chama a API de novo.
+- Os tempos de frase vêm de timestamps de palavra do faster-whisper sobre o
+  áudio da cena (o mesmo alinhamento usado para gravação humana).
 - A legenda usa script/out/cena-NN.txt (texto original, sem dicionário).
-- Entre frases há uma pausa fixa declarada (SENTENCE_PAUSE_SECONDS).
 - Cada cena tem padding declarado (LEAD_PADDING_SECONDS + TAIL_PADDING_SECONDS).
 - Se existir voice/recorded/cena-NN.wav, ele substitui o TTS daquela cena;
   nesse caso o alinhamento usa timestamps de palavra do faster-whisper e,
@@ -42,9 +49,14 @@ SENTENCE_PAUSE_SECONDS = 0.35
 LEAD_PADDING_SECONDS = 0.5
 TAIL_PADDING_SECONDS = 0.5
 FPS = 30
-VOICE = "pf_dora"
-LANG_CODE = "p"
-MODEL_REPO = "hexgrad/Kokoro-82M"
+TTS_MODEL = os.environ.get("ZELADOR_TTS_MODEL", "gemini-3.8-flash-tts")
+VOICE = os.environ.get("ZELADOR_TTS_VOICE", "Sulafat")
+STYLE = os.environ.get(
+    "ZELADOR_TTS_STYLE",
+    "warm, clear and friendly Brazilian Portuguese narrator, like a teacher explaining calmly to colleagues; relaxed pace",
+)
+CACHE_DIR = PROMO / "voice" / "cache"
+GEMINI_DICT = PROMO / "script" / "pronuncia-gemini.json"
 
 os.environ.setdefault("HF_HOME", str(PROMO / ".cache" / "huggingface"))
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
@@ -158,42 +170,110 @@ def align_recorded(path: Path, originals: list[str]) -> list[tuple[float, float]
     if not words:
         return proportional_bounds(originals, duration)
 
-    # Mapeia o texto original para os tempos de palavra por fração de caracteres.
-    total_chars = sum(max(1, len(text)) for text in originals)
+    # Cada frase recebe um bloco contíguo de palavras do whisper, na proporção do
+    # número de palavras do roteiro. Blocos não se sobrepõem por construção, então
+    # as legendas nunca se cruzam; o corte fica no meio da pausa entre as frases.
+    counts = [max(1, len(text.split())) for text in originals]
+    total_words = sum(counts)
+    cuts = [0]
+    acc = 0
+    for count in counts[:-1]:
+        acc += count
+        cuts.append(min(len(words) - 1, max(cuts[-1] + 1, round(acc / total_words * len(words)))))
+    cuts.append(len(words))
     bounds: list[tuple[float, float]] = []
-    cursor_chars = 0
-    for text in originals:
-        start_fraction = cursor_chars / total_chars
-        cursor_chars += max(1, len(text))
-        end_fraction = cursor_chars / total_chars
-        start_word = words[min(len(words) - 1, math.floor(start_fraction * len(words)))]
-        end_word = words[min(len(words) - 1, max(0, math.ceil(end_fraction * len(words)) - 1))]
-        bounds.append((start_word["start"], end_word["end"]))
+    for index in range(len(originals)):
+        first = words[cuts[index]]
+        last = words[max(cuts[index], cuts[index + 1] - 1)]
+        start = first["start"]
+        end = last["end"]
+        if index + 1 < len(originals):
+            following = words[cuts[index + 1]]["start"]
+            end = min(end, following)
+        if index == len(originals) - 1:
+            end = max(end, duration - 0.05)
+        bounds.append((start, end))
     return bounds
 
 
-def synthesize_sentences(spoken_sentences: list[str], pipeline):
-    import numpy as np
-    import torch
+def apply_gemini_dictionary(text: str) -> str:
+    if not GEMINI_DICT.exists():
+        return text
+    mapping = json.loads(GEMINI_DICT.read_text(encoding="utf-8"))
+    for key in sorted(mapping, key=len, reverse=True):
+        text = re.sub(rf"(?<![\w]){re.escape(key)}(?![\w])", mapping[key], text, flags=re.IGNORECASE)
+    return text
 
-    torch.manual_seed(0)
-    np.random.seed(0)
-    silence = np.zeros(int(SENTENCE_PAUSE_SECONDS * SAMPLE_RATE), dtype=np.float32)
-    pieces = []
-    bounds: list[tuple[float, float]] = []
-    cursor = 0
-    for index, sentence in enumerate(spoken_sentences):
-        chunks = [result.audio.detach().cpu().numpy().reshape(-1) for result in pipeline(sentence, voice=VOICE, speed=1.0)]
-        audio = trim_silence(np.concatenate(chunks) if chunks else np.zeros(0, dtype=np.float32))
-        start = cursor / SAMPLE_RATE
-        cursor += len(audio)
-        end = cursor / SAMPLE_RATE
-        bounds.append((start, end))
-        pieces.append(audio)
-        if index < len(spoken_sentences) - 1:
-            pieces.append(silence)
-            cursor += len(silence)
-    return (np.concatenate(pieces) if pieces else np.zeros(0, dtype=np.float32)), bounds
+
+def gemini_tts(text: str) -> Path:
+    """Chama o Gemini TTS (ou usa o cache) e devolve um WAV 24 kHz mono PCM16."""
+    import base64
+    import hashlib
+    import time
+    import urllib.error
+    import urllib.request
+
+    key = hashlib.sha256("\n".join([TTS_MODEL, VOICE, STYLE, text]).encode("utf-8")).hexdigest()
+    cached = CACHE_DIR / f"{key}.wav"
+    if cached.exists():
+        return cached
+
+    api_key = os.environ.get("GEMINI_API_KEY")
+    if not api_key:
+        raise SystemExit("GEMINI_API_KEY ausente: exporte a chave antes de npm run voice")
+
+    body = {
+        "contents": [{"role": "user", "parts": [{"text": text, "speech_metadata": {"style": STYLE}}]}],
+        "generationConfig": {
+            "responseModalities": ["AUDIO"],
+            "speechConfig": {"voiceConfig": {"voice": VOICE}},
+        },
+    }
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{TTS_MODEL}:generateContent"
+    request = urllib.request.Request(
+        url,
+        data=json.dumps(body).encode("utf-8"),
+        headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+        method="POST",
+    )
+    payload = None
+    for attempt in range(5):
+        try:
+            with urllib.request.urlopen(request, timeout=180) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+            break
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", "replace")[:400]
+            if exc.code in (429, 500, 502, 503, 504) and attempt < 4:
+                wait = 5 * (2**attempt)
+                print(f"  Gemini HTTP {exc.code}; nova tentativa em {wait}s", flush=True)
+                time.sleep(wait)
+                continue
+            raise SystemExit(f"Gemini TTS falhou: HTTP {exc.code}: {detail}")
+
+    inline = None
+    for part in payload["candidates"][0]["content"]["parts"]:
+        inline = part.get("inlineData") or part.get("inline_data")
+        if inline:
+            break
+    if not inline:
+        raise SystemExit(f"resposta sem áudio: {json.dumps(payload)[:400]}")
+    data = base64.b64decode(inline["data"])
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    raw = CACHE_DIR / f".{key}.raw"
+    raw.write_bytes(data)
+    mime = inline.get("mimeType") or inline.get("mime_type") or ""
+    if data[:4] == b"RIFF":
+        source_args = ["-i", str(raw)]
+    else:
+        rate = re.search(r"rate=(\d+)", mime)
+        source_args = ["-f", "s16le", "-ar", rate.group(1) if rate else "24000", "-ac", "1", "-i", str(raw)]
+    subprocess.run(
+        ["ffmpeg", "-y", "-loglevel", "error", *source_args, "-ar", str(SAMPLE_RATE), "-ac", "1", "-c:a", "pcm_s16le", str(cached)],
+        check=True,
+    )
+    raw.unlink()
+    return cached
 
 
 def main() -> int:
@@ -203,23 +283,16 @@ def main() -> int:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     GENERATED_DIR.mkdir(parents=True, exist_ok=True)
 
-    pipeline = None
     timing_scenes = []
     cursor = 0.0
 
     for scene in scenes:
         number = int(scene["numero"])
         original_sentences = split_sentences(scene["original"])
-        spoken_sentences = split_sentences(scene["falado"])
-        if len(original_sentences) != len(spoken_sentences):
-            raise SystemExit(
-                f"cena {number}: {len(original_sentences)} frases no original e "
-                f"{len(spoken_sentences)} no texto falado"
-            )
 
         recorded = RECORDED_DIR / f"cena-{number:02d}.wav"
         audio_path = VOICE_DIR / f"cena-{number:02d}.wav"
-        source = "kokoro"
+        source = "gemini"
 
         if recorded.exists():
             source = "recorded"
@@ -229,14 +302,13 @@ def main() -> int:
             audio = read_audio(audio_path)
             bounds = align_recorded(audio_path, original_sentences)
         else:
-            if pipeline is None:
-                from kokoro import KPipeline
-
-                print("Carregando Kokoro pf_dora ...", flush=True)
-                pipeline = KPipeline(lang_code=LANG_CODE, repo_id=MODEL_REPO)
-            print(f"cena {number:02d}: sintetizando {len(spoken_sentences)} frase(s) ...", flush=True)
-            audio, bounds = synthesize_sentences(spoken_sentences, pipeline)
+            spoken = apply_gemini_dictionary(scene["original"])
+            print(f"cena {number:02d}: Gemini TTS ({VOICE}) ...", flush=True)
+            generated = gemini_tts(spoken)
+            audio = trim_silence(read_audio(generated))
             write_audio(audio_path, audio)
+            audio = read_audio(audio_path)
+            bounds = align_recorded(audio_path, original_sentences)
 
         audio_duration = len(audio) / SAMPLE_RATE
         duration = LEAD_PADDING_SECONDS + audio_duration + TAIL_PADDING_SECONDS
@@ -274,8 +346,8 @@ def main() -> int:
 
     payload = {
         "fps": FPS,
-        "voice": VOICE,
-        "sentencePauseSeconds": SENTENCE_PAUSE_SECONDS,
+        "voice": f"{TTS_MODEL}/{VOICE}",
+        "sentencePauseSeconds": 0,
         "paddingSeconds": LEAD_PADDING_SECONDS + TAIL_PADDING_SECONDS,
         "totalDuration": round(cursor, 3),
         "totalSentences": sum(len(scene["sentences"]) for scene in timing_scenes),

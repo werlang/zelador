@@ -10,7 +10,7 @@ export type TimingScene = {
   number: number;
   title: string;
   audioFile: string;
-  source: 'kokoro' | 'recorded';
+  source: 'gemini' | 'recorded';
   audioDuration: number;
   paddingSeconds: number;
   leadPaddingSeconds: number;
