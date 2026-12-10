@@ -23,17 +23,19 @@ native/
   zelador.ico / zelador.png      # App icon assets
 bin/
   Zelador.cmd                    # Launches native\SessionApp.ps1 via System32 WindowsPowerShell 5.1 (-STA -WindowStyle Hidden)
-  setup_session.bat              # Orchestrates cleanup -> start_wamp -> macOS junk -> import_database -> robocopy -> Monitor.ps1 -> VS Code
-  finish_session.bat             # Orchestrates robocopy back -> Monitor.ps1 -Shutdown -> cleanup
+  setup_session.bat              # Orchestrates cleanup -> start_wamp -> macOS junk -> import_database -> robocopy -> Monitor.ps1 -> InternetWhitelist.ps1 (Apply) -> VS Code
+  finish_session.bat             # Orchestrates InternetWhitelist.ps1 (Remove) -> robocopy back -> Monitor.ps1 -Shutdown -> cleanup
   cleanup_wamp.bat               # Drops project DBs, cleans ONLY folders in config/cleanup-folders.txt, syncs VS Code extensions, empties recycle bin
   start_wamp.bat                 # Starts WAMP/MySQL via runas.exe (/savecred) and waits for MySQL ping
   import_database.bat            # Imports single .sql (or DB_FILE) into WAMP MySQL; also supports `cleanup` mode (DROP DATABASE IF EXISTS)
   Read-Settings.ps1              # Parses config/settings.json and emits KEY=VALUE env vars for .bat scripts
+  InternetWhitelist.ps1          # Per-user (HKCU, no admin) internet cut: PAC + Chrome/Edge URL policies from config/allowed-hosts.txt; Apply backs up, Remove restores
   Monitor.ps1                    # Detached background monitor (watched processes + PnP external devices -> JSON log)
   MONITOR.md                     # Technical specification of Monitor.ps1 behavior and JSON output
 config/
   settings.example.json          # Canonical version source (read by scripts/release.sh and Get-ZeladorVersion) + example config
   settings.json                  # Local runtime config (NEVER bundled in release zip)
+  allowed-hosts.txt              # Internet whitelist (one host/URL per line) used when blockInternet is on; shipped blank (comments only = localhost only)
   cleanup-folders.txt            # Explicit allowlist of folders cleaned by cleanup_wamp.bat
   extensions.txt                 # VS Code extension whitelist (one ID per line)
   monitored-processes.txt        # Process names (without .exe) watched by Monitor.ps1
@@ -49,7 +51,7 @@ docs/
 ## Architecture & Key Invariants
 
 ### 1. Settings & Persistence (`native/SessionApp.Core.ps1`, `bin/Read-Settings.ps1`)
-- All 14 settings live in `config/settings.json`. Missing file, missing key, `null`, or blank string restores the documented default.
+- All 16 settings live in `config/settings.json`. Missing file, missing key, `null`, or blank string restores the documented default.
 - **Strict JSON parser**: Rejects trailing commas, comments, single quotes, `NaN`, `Infinity`, hex/octal numbers, unquoted keys, and invalid escapes. Invalid files are **never** overwritten; user must fix externally and click **Recarregar**.
 - **Encoding**: UTF-8 with or without BOM is preserved. UTF-16 and UTF-32 are rejected.
 - **Batch safety**: String values containing `"`, `%`, `!`, `&`, `|`, `<`, `>`, `^`, `(`, `)`, or newlines are rejected to prevent `.bat` injection.
@@ -58,12 +60,13 @@ docs/
   - Updates write to a temp file in `config/` and use `File.Replace` with a `.bak` file, verifying SHA-256 fingerprints before and after. On conflict, the `.bak` file is preserved and reported.
 - Unknown keys (such as `version`) and unedited known keys are preserved verbatim.
 
-### 2. Settings Schema (14 Keys)
+### 2. Settings Schema (16 Keys)
 
 | Key | Type | Default | Env Var | Used By |
 |-----|------|---------|---------|---------|
 | `cleanup` | bool | `true` | `CFG_CLEANUP` | setup, finish |
 | `syncExtensions` | bool | `true` | `CFG_SYNC_EXTENSIONS` | setup, finish |
+| `blockInternet` | bool | `false` | `CFG_BLOCK_INTERNET` | setup, finish |
 | `workFolder` | string | `C:\wamp64\www` | `WORK_FOLDER` | setup, finish |
 | `sourceFolder` | string | prompt | `SOURCE_FOLDER` | setup, finish |
 | `removeMacosJunk` | bool | `true` | `CFG_REMOVE_MACOS_JUNK` | setup |
@@ -72,6 +75,7 @@ docs/
 | `dbFile` | string | single `.sql` | `DB_FILE` | setup |
 | `copyProject` | bool | `true` | `CFG_COPY_PROJECT` | setup |
 | `monitorProcesses` | bool | `true` | `CFG_MONITOR_PROCESSES` | setup, finish |
+| `killMonitoredProcesses` | bool | `false` | `CFG_KILL_MONITORED_PROCESSES` | setup |
 | `monitorExternalDrive` | bool | `true` | `CFG_MONITOR_DRIVE` | setup, finish |
 | `openInVscode` | bool | `true` | `CFG_OPEN_VSCODE` | setup |
 | `copyProjectBack` | bool | `true` | `CFG_COPY_BACK` | finish |
@@ -85,7 +89,7 @@ Legacy keys (`wampFolder`, `monitorLocalLlm`, `llmProcesses`) emit a warning and
 - `config/settings.json` is held open with `FileShare.Read` from pre-launch verification until the `cmd.exe` process exits.
 - `Get-SessionChildEnvironment` builds a canonical child environment:
   - Strips ambient `CFG_*`, `SESSIONAPP_*`, `WAMP_WWW`, `WORK_FOLDER`, `USER_PROFILE_ROOT`, `*_NO_PAUSE`, etc.
-  - Preseeds all 14 confirmed values.
+  - Preseeds all 16 confirmed values.
   - Prepends System32 WindowsPowerShell to `PATH` and sets `NoDefaultCurrentDirectoryInExePath=1`.
   - Sets `SETUP_WAMP_NO_PAUSE=1` and `FINISH_SESSION_NO_PAUSE=1` so consoles close automatically on success (error paths still `pause`).
 - Confirmation dialog defaults focus to **Cancelar**. When `mode == finish && !copyProjectBack && cleanup`, requires explicit checkbox acknowledgement.
@@ -98,9 +102,15 @@ All background or spawned processes MUST avoid holding open directory handles on
 - `bin/finish_session.bat` runs `cd /d "%SystemRoot%"` before exiting.
 
 ### 5. Optional Modules & Error Semantics
-- In `setup_session.bat`, missing optional scripts (`cleanup_wamp.bat`, `start_wamp.bat`, `import_database.bat`, `Monitor.ps1`) warn and skip; a present module that fails aborts setup.
+- In `setup_session.bat`, missing optional scripts (`cleanup_wamp.bat`, `start_wamp.bat`, `import_database.bat`, `Monitor.ps1`, `InternetWhitelist.ps1`) warn and skip; a present module that fails aborts setup. Exception: `InternetWhitelist.ps1 -Mode Remove` failures in `finish_session.bat` (and in setup when `blockInternet` is off) only warn — collecting the exam copy must never depend on restoring the whitelist.
 - `import_database.bat` exit code `3` means no `.sql` file was found (non-fatal skip).
 - `cleanup_wamp.bat` only deletes paths explicitly listed in `config/cleanup-folders.txt` (rejects drive roots and overly short paths).
+
+### 6. Internet Whitelist (`blockInternet`, `bin/InternetWhitelist.ps1`, `config/allowed-hosts.txt`)
+- Per-user only (`HKCU`, no admin): Apply generates a PAC script under `%LOCALAPPDATA%\Zelador\whitelist.pac`, points WinINET `AutoConfigURL` at it (allowed hosts/localhost `DIRECT`, everything else dead proxy `127.0.0.1:9`), and sets Chrome/Edge HKCU policies (`URLBlocklist=*`, `URLAllowlist`, mandatory `ProxyMode=pac_script`). Pure parsing/PAC/policy generation lives in `SessionApp.Core.ps1` (`Read-InternetWhitelist`, `New-InternetWhitelistPacScript`, `Get-InternetWhitelistBrowserPatterns`); the helper owns registry side effects.
+- First Apply backs up every replaced value (presence, kind, data) to `%LOCALAPPDATA%\Zelador\internet-whitelist-state.json` **before** touching the registry; re-Apply reuses that original backup (never captures Zelador's own values). A failed Apply rolls back from the backup. Remove restores exactly and deletes PAC/state; with no state it is a no-op.
+- `setup_session.bat` applies late (after monitor, before VS Code) so extension sync keeps network access; with `blockInternet` off it clears stale state. `finish_session.bat` removes it first thing (non-fatal on failure). Empty/comments-only whitelist = localhost only.
+- Honest scope: only the logged-in profile and programs honoring system proxy/Chromium policies. Direct-socket apps, Firefox with its own proxy, other profiles, the network itself and phones are unaffected — true cable+Wi-Fi enforcement still requires network-side isolation.
 
 ## Testing & Verification
 
@@ -110,6 +120,7 @@ Run unit tests on Windows (Windows PowerShell 5.1) or via PowerShell:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File native\SessionApp.Tests.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests\Read-Settings.Tests.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests\Monitor.Tests.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests\InternetWhitelist.Tests.ps1
 ```
 
 Inert UI capture (never modifies the real repo or runs any `.bat` workflow):
