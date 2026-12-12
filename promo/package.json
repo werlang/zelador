@@ -6,6 +6,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "studio": "remotion studio",
+    "presentation": "remotion render Apresentacao out/zelador-apresentacao.mp4 --codec=h264 --crf=16",
     "still:window": "remotion still WindowStill out/stills/window.png",
     "thumbnail": "remotion still Thumbnail out/thumbnail.png",
     "voice": "node scripts/voice.mjs",

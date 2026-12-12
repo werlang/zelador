@@ -94,3 +94,13 @@ export const shadow = {
   window: '0 26px 90px rgba(19, 59, 49, 0.28)',
   panel: '0 14px 44px rgba(19, 59, 49, 0.12)',
 } as const;
+
+/** Cores de destaque das ilustrações da apresentação. */
+export const poster = {
+  ink: '#082F2C',
+  mint: '#69E6B2',
+  lime: '#DAFA67',
+  teal: '#209B80',
+  shade: '#A7C6B8',
+  cream: colors.onPine,
+};

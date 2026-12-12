@@ -1,3 +1,4 @@
+import {Presentation, presentationFrames} from './video/Presentation';
 import type React from 'react';
 import {Composition, Still} from 'remotion';
 import {Thumbnail} from './components/Thumbnail';
@@ -7,6 +8,14 @@ import {TOTAL_FRAMES} from './video/timing';
 
 export const RemotionRoot: React.FC = () => (
   <>
+    <Composition
+      id="Apresentacao"
+      component={Presentation}
+      durationInFrames={presentationFrames}
+      fps={30}
+      width={1920}
+      height={1080}
+    />
     <Composition
       id="Tutorial"
       component={Tutorial}

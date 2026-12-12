@@ -9,6 +9,29 @@ recurso, narração com **Gemini 3.8 Flash TTS** (voz `Sulafat`) e trilha em Ré
 maior. O vídeo em si não é gerado por IA: tudo é desenhado em código (Remotion).
 A transcrição de conferência (faster-whisper) roda na máquina.
 
+## Apresentação curta do Zelador
+
+A composição `Apresentacao` mostra uma prova de PHP do preparo à coleta em
+1 min 18,5 s. As janelas são recriações e os registros são exemplos. O tutorial
+completo continua disponível na composição `Tutorial`.
+
+Com as dependências instaladas e os WAVs do tutorial em `public/voice/` e
+`public/music/zelador-music-mix.wav`, execute em `promo/`:
+
+```bash
+npm run typecheck
+npm run presentation
+```
+
+O resultado é `out/zelador-apresentacao.mp4` em 1080p a 30 fps, com legendas
+incorporadas à imagem. Se os áudios ainda não existirem, siga a seção
+“Voz, música, cenas e render” abaixo. Para gerar apenas a mixagem após
+`npm run music`, execute `.venv/bin/python music/mix.py`.
+
+Os cortes e as legendas em `src/video/Presentation.tsx` seguem as pausas da
+narração Sulafat original. Se gerar outra voz ou gravação, confira os tempos
+de `cuts`, `subtitles` e `shots` no Studio antes de renderizar.
+
 ## Roteiro e texto falado
 
 - `script/roteiro.md` — roteiro pt-BR em 7 cenas. Cada afirmação factual cita
