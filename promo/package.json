@@ -7,6 +7,8 @@
     "typecheck": "tsc --noEmit",
     "studio": "remotion studio",
     "presentation": "remotion render Apresentacao out/zelador-apresentacao.mp4 --codec=h264 --crf=16",
+    "guide:voice": ".venv/bin/python voice/guia.py",
+    "guide": "node scripts/guia.mjs",
     "still:window": "remotion still WindowStill out/stills/window.png",
     "thumbnail": "remotion still Thumbnail out/thumbnail.png",
     "voice": "node scripts/voice.mjs",

@@ -9,6 +9,42 @@ recurso, narração com **Gemini 3.8 Flash TTS** (voz `Sulafat`) e trilha em Ré
 maior. O vídeo em si não é gerado por IA: tudo é desenhado em código (Remotion).
 A transcrição de conferência (faster-whisper) roda na máquina.
 
+## Guia por capítulos
+
+A composição `Guia` combina a apresentação, a montagem do pendrive e quatro
+blocos sobre os 12 controles liga/desliga. Termina com uma demonstração de
+preparo e coleta. As telas ampliadas são ilustrações das opções.
+
+Em `promo/`, com o ambiente Python, os WAVs do tutorial e a mixagem de música
+da seção “Voz, música, cenas e render” preparados, rode:
+
+```bash
+npm run guide:voice  # Gemini TTS para os quatro blocos novos, com cache local
+npm run typecheck
+npm run guide
+```
+
+A primeira etapa usa a mesma chave e voz de `npm run voice`. Se os arquivos
+`public/voice/guia-1.wav` a `guia-4.wav` já estiverem prontos, pule essa etapa.
+O render grava `out/zelador-guia.mp4` com capítulos navegáveis em players
+compatíveis. Para o YouTube, cole `out/zelador-capitulos.txt` na descrição.
+
+### Como ajustar uma explicação
+
+1. Edite as frases em `script/guia.json`. O campo `start` marca o início do
+   capítulo no vídeo. Os valores em `cues` indicam o início de cada legenda
+   em segundos no WAV original do capítulo, antes do ajuste de velocidade.
+2. Rode `npm run guide:voice` depois de alterar o texto. Confira os tempos
+   das falas e ajuste os exemplos correspondentes em `src/video/Guide.tsx`.
+   Os valores de `at` usam a mesma referência de `cues`.
+3. Rode `node scripts/guia.mjs --prepare` para gerar o áudio com o ritmo
+   ajustado e verificar se cada fala cabe no capítulo. Confira a composição
+   em `npm run studio`. O comando `npm run guide` também faz essa preparação
+   e confere os títulos e os tempos do MP4 final com o FFprobe.
+
+A abertura e a demonstração são compartilhadas com `Apresentacao`. Ao alterar
+a duração desses trechos, ajuste também as marcas de capítulo e o fim do guia.
+
 ## Apresentação curta do Zelador
 
 A composição `Apresentacao` mostra uma prova de PHP do preparo à coleta em

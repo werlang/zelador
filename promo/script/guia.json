@@ -1,0 +1,94 @@
+{
+  "speed": 1.1,
+  "end": 187.3,
+  "chapters": [
+    {
+      "title": "O que é o Zelador",
+      "start": 0
+    },
+    {
+      "title": "Montar o pendrive",
+      "start": 15.2
+    },
+    {
+      "title": "Limpeza e extensões",
+      "lines": [
+        "Vai trocar de turma? Antes de ligar a limpeza, confira a lista de pastas.",
+        "O Zelador também remove os bancos dos projetos e esvazia a lixeira.",
+        "No VS Code, a sincronização instala as extensões da sua lista e remove as outras.",
+        "Você pode usar essa opção mesmo sem limpar a máquina."
+      ],
+      "start": 35,
+      "cues": [
+        0,
+        5.6,
+        10.7,
+        17.3
+      ],
+      "voice": "guia-1"
+    },
+    {
+      "title": "Acesso à internet",
+      "lines": [
+        "A prova permite consultar a documentação, mas só ela?",
+        "Inclua o site na lista e ative o corte de internet.",
+        "Nos navegadores compatíveis, o aluno ainda acessa esse site e o servidor local.",
+        "A regra vale para o usuário conectado e não alcança programas que ignoram o proxy e as políticas."
+      ],
+      "start": 55,
+      "cues": [
+        0,
+        4.3,
+        8.7,
+        14.5
+      ],
+      "voice": "guia-2"
+    },
+    {
+      "title": "Arquivos e banco de dados",
+      "lines": [
+        "Se a prova veio de um Mac, você pode remover os arquivos ocultos que ele deixou na pasta.",
+        "Para uma prova de PHP com banco, ative o WAMP e a importação do arquivo SQL.",
+        "Numa prova de lógica, dá pra desligar os dois.",
+        "Com a cópia ligada, o projeto vai do pendrive para a pasta de trabalho do aluno.",
+        "Aí você pode pedir que o VS Code já abra nessa pasta."
+      ],
+      "start": 75,
+      "cues": [
+        0,
+        5.8,
+        12,
+        15.5,
+        20.8
+      ],
+      "voice": "guia-3"
+    },
+    {
+      "title": "Monitoramento e entrega",
+      "lines": [
+        "Quer saber se um programa foi usado? O monitor registra quando os programas da lista abrem e fecham.",
+        "Se quiser que o Zelador também tente fechá-los, ligue a opção de encerrar processos.",
+        "Você ainda pode registrar a conexão de outros pendrives. O da prova é ignorado.",
+        "E para recolher a prova, ative a cópia de volta e escolha a pasta de resultados.",
+        "Assim, o projeto é salvo no pendrive antes da limpeza."
+      ],
+      "start": 98,
+      "cues": [
+        0,
+        7.1,
+        12.8,
+        18.3,
+        23.7
+      ],
+      "voice": "guia-4"
+    },
+    {
+      "title": "Preparar a sessão e acompanhar a prova",
+      "start": 124
+    },
+    {
+      "title": "Recolher os projetos e encerrar",
+      "start": 158.8
+    }
+  ]
+}

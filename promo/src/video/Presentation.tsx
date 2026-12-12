@@ -48,7 +48,7 @@ const subtitles: Record<number, [number, number, string][]> = {
 };
 
 /** Legendas seguem os mesmos pontos de corte que a voz. */
-const Voice = ({cut}: {cut: (typeof cuts)[number]}) => {
+export const Voice = ({cut}: {cut: (typeof cuts)[number]}) => {
   const scene = timing.scenes[cut.scene - 1];
   const now = useCurrentFrame() / FPS + cut.trim + scene.start + scene.leadPaddingSeconds;
   const seconds = useCurrentFrame() / FPS + cut.trim;
@@ -279,7 +279,7 @@ const shots = [
   },
 ];
 
-const Poster = ({shot}: {shot: (typeof shots)[number]}) => {
+const Poster = ({shot, guide}: {shot: (typeof shots)[number]; guide: boolean}) => {
   const t = useCurrentFrame() / FPS;
   const entry = reveal(t);
   const action =
@@ -315,7 +315,7 @@ const Poster = ({shot}: {shot: (typeof shots)[number]}) => {
         }}
       >
         <span style={{letterSpacing: -1}}>Zelador</span>
-        <span style={{fontSize: 23, letterSpacing: 4}}>PROVAS PRÁTICAS</span>
+        <span style={{fontSize: 23, letterSpacing: 4}}>{guide ? '' : 'PROVAS PRÁTICAS'}</span>
       </div>
       <div
         style={{
@@ -399,25 +399,35 @@ const Poster = ({shot}: {shot: (typeof shots)[number]}) => {
   );
 };
 
-export const Presentation = () => {
-  const frame = useCurrentFrame();
+/** O guia insere seus capítulos entre a abertura e a demonstração. */
+export const PresentationScenes = ({extraSeconds = 0}: {extraSeconds?: number}) => {
+  const offset = (time: number) => frames(time + (time >= 15.2 ? extraSeconds : 0));
   return (
     <AbsoluteFill style={{fontFamily: 'Inter', background: p.ink}}>
       {shots.map((shot, i) => (
         <Sequence
           name={shot.title}
           key={shot.at}
-          from={frames(shot.at)}
+          from={offset(shot.at)}
           durationInFrames={frames(shots[i + 1]?.at ?? 78.5) - frames(shot.at)}
         >
-          <Poster shot={shot} />
+          <Poster shot={shot} guide={extraSeconds > 0} />
         </Sequence>
       ))}
       {cuts.map((cut) => (
-        <Sequence key={cut.at} from={frames(cut.at)} durationInFrames={frames(cut.length)}>
+        <Sequence key={cut.at} from={offset(cut.at)} durationInFrames={frames(cut.length)}>
           <Voice cut={cut} />
         </Sequence>
       ))}
+    </AbsoluteFill>
+  );
+};
+
+export const Presentation = () => {
+  const frame = useCurrentFrame();
+  return (
+    <AbsoluteFill>
+      <PresentationScenes />
       <Audio
         src={staticFile('music/zelador-music-mix.wav')}
         volume={(f) => 0.6 * reveal((presentationFrames - f) / FPS, 2)}
