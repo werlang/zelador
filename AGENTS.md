@@ -46,6 +46,7 @@ tests/
   Monitor.Tests.ps1              # Unit tests for bin/Monitor.ps1
 docs/
   preview.png                    # UI preview embedded in README.md
+  video-thumbnail.jpg            # Tutorial video thumbnail embedded in README.md
   zelador-remote.md              # Zelador Remote plan (future; not part of the USB runtime)
 promo/                           # Marketing video (Remotion/Node); not runtime, not in RUNTIME_FILES
 ```
